@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Info } from 'lucide-react'
 import { AllocationExamples } from './AllocationExamples'
 import { MoneyDemo } from './MoneyDemo'
+import flask from './flask.svg'
 import artwork from './discount.svg'
 import './styles.css'
 
@@ -11,7 +12,7 @@ function App() {
     <>
       <header className="topbar">
         <div className="wrap">
-          <div className="brand"><img src={import.meta.env.BASE_URL + "flask.svg"} alt="" />Function Lab</div>
+          <div className="brand"><img src={flask} alt="" />Function Lab</div>
           <nav aria-label="Shopify documentation">
             <a href="https://shopify.dev/changelog/posts/functions-cart-input-corrected-discounts-2027-04"
               target="_blank" rel="noreferrer">Shopify notice <ArrowUpRight aria-hidden /></a>
