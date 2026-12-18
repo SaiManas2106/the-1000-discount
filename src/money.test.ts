@@ -35,7 +35,7 @@ describe('synthetic fixed amounts across the API upgrade', () => {
 
   it('reads ten dollars as exactly one thousand dollars with the stale workaround', () => {
     expect(interpret(fixed('10.0'), '10.00', true)).toEqual({
-      ok: true, currency: 'USD', raw: '10.0', intended: 10_000_000n,
+      ok: true, currency: 'USD', raw: '10.0', expected: '10.00', workaround: true, intended: 10_000_000n,
       interpreted: 1_000_000_000n, difference: 990_000_000n, match: false,
     })
   })
@@ -66,7 +66,7 @@ describe('custom amounts use millionths of a currency unit', () => {
 
   it('keeps the typed raw value and compares decimal equivalents exactly', () => {
     expect(interpret(fixed('0.2900'), '29.000000', true)).toEqual({
-      ok: true, currency: 'USD', raw: '0.2900', intended: 29_000_000n,
+      ok: true, currency: 'USD', raw: '0.2900', expected: '29.000000', workaround: true, intended: 29_000_000n,
       interpreted: 29_000_000n, difference: 0n, match: true,
     })
   })

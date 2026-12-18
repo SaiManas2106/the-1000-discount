@@ -151,3 +151,74 @@ it.each(['Bundle', 'Split cart line'])('shows and hides the same %s JSON that do
   fireEvent.click(toggle)
   expect(toggle.closest('details')?.open).toBe(false)
 })
+
+describe('one-click regression report', () => {
+  function report() {
+    const link = screen.getByRole<HTMLAnchorElement>('link', { name: /Download regression report/ })
+    const prefix = 'data:application/json;charset=utf-8,'
+    expect(link.href.startsWith(prefix)).toBe(true)
+    const data = JSON.parse(decodeURIComponent(link.href.slice(prefix.length)))
+    expect(link.download).toBe(`synthetic-regression-${data.apiVersion}-${data.currency}.json`)
+    return data
+  }
+
+  it('exports the current API, reading and exact gap, then restores the original file on Reset', () => {
+    render(<MoneyDemo />)
+    const original = report()
+    expect(original).toEqual({
+      schemaVersion: 1, synthetic: true, description: expect.stringContaining('No customer is charged'),
+      apiVersion: '2027-01', currency: 'USD', workaroundX100: true,
+      rawAmount: '0.1', expectedAmount: '10.00', interpretedAmount: '10.00', absoluteDifference: '0.00', match: true,
+    })
+    fireEvent.click(radio('2027-04'))
+    expect(report()).toEqual({
+      ...original, apiVersion: '2027-04', rawAmount: '10.0',
+      interpretedAmount: '1000.00', absoluteDifference: '990.00', match: false,
+    })
+    fireEvent.click(workaround())
+    expect(report()).toEqual({ ...original, apiVersion: '2027-04', rawAmount: '10.0', workaroundX100: false })
+    fireEvent.click(radio('JPY'))
+    expect(report()).toEqual({
+      ...original, apiVersion: '2027-04', currency: 'JPY', workaroundX100: false,
+      rawAmount: '1000', expectedAmount: '1000', interpretedAmount: '1000', absoluteDifference: '0',
+    })
+    fireEvent.click(button('Reset'))
+    expect(report()).toEqual(original)
+  })
+
+  it('retains typed zeros, the smallest gap and every digit of the largest product', () => {
+    render(<MoneyDemo />)
+    fireEvent.click(button('Custom amounts'))
+    fireEvent.click(button('Trailing zeros'))
+    expect(report()).toMatchObject({
+      rawAmount: '0.2900', expectedAmount: '29.000000', interpretedAmount: '29.00',
+      workaroundX100: true, absoluteDifference: '0.00', match: true,
+    })
+    fireEvent.click(button('Precision stress test'))
+    expect(report()).toMatchObject({
+      rawAmount: '999999999999.999998', expectedAmount: '999999999999.999999',
+      interpretedAmount: '999999999999.999998', workaroundX100: false, absoluteDifference: '0.000001', match: false,
+    })
+    edit('Raw', '999999999999.999999')
+    fireEvent.click(workaround())
+    expect(report()).toMatchObject({
+      interpretedAmount: '99999999999999.9999', absoluteDifference: '98999999999999.999901', match: false,
+    })
+  })
+
+  it('removes the previous download when either field is invalid and restores it on correction', () => {
+    render(<MoneyDemo />)
+    fireEvent.click(button('Custom amounts'))
+    const valid = report()
+    for (const name of ['Raw', 'Expected'] as const) {
+      const previous = field(name).value
+      for (const invalid of ['', '1e2', '0.0000001', '1000000000000']) {
+        edit(name, invalid)
+        expect(screen.queryByRole('link')).toBeNull()
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: /Download regression report/ }).disabled).toBe(true)
+      }
+      edit(name, previous)
+      expect(report()).toEqual(valid)
+    }
+  })
+})

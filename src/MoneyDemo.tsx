@@ -1,9 +1,10 @@
 import { useRef, useState, type ClipboardEvent, type DragEvent, type Ref } from 'react'
 import {
-  Check, ChevronDown, CircleAlert, PencilLine, RotateCcw, SlidersHorizontal, Terminal,
+  Check, ChevronDown, CircleAlert, Download, PencilLine, RotateCcw, SlidersHorizontal, Terminal,
 } from 'lucide-react'
 import { customPresets } from './examples/custom'
-import { example, formatMoney, interpret, type Currency, type Version } from './money'
+import { example, formatMoney, interpret, type Currency, type Reading, type Version } from './money'
+import { regressionReport } from './report'
 
 type Edits = Partial<Record<Version | 'expected', string>>
 type Draft = Record<Currency, Edits>
@@ -13,7 +14,7 @@ export function MoneyDemo() {
   const [currency, setCurrency] = useState<Currency>('USD')
   const [workaround, setWorkaround] = useState(true)
   const [draft, setDraft] = useState<Draft | null>(null)
-  const receipt = useRef<HTMLDivElement>(null)
+  const reportArea = useRef<HTMLDivElement>(null)
 
   function reset() {
     setVersion('2027-01')
@@ -36,10 +37,10 @@ export function MoneyDemo() {
     setWorkaround(preset.workaround)
     edit('USD', { [version]: preset.raw, expected: preset.expected })
 
-    // Reveal the updated receipt, keeping keyboard focus visible on short screens.
+    // Reveal the receipt and its download, keeping keyboard focus visible on short screens.
     requestAnimationFrame(() => {
-      if (!receipt.current) return
-      const overflow = receipt.current.getBoundingClientRect().bottom - window.innerHeight + 16
+      if (!reportArea.current) return
+      const overflow = reportArea.current.getBoundingClientRect().bottom - window.innerHeight + 16
       const room = button.matches(':focus-visible') ? button.getBoundingClientRect().top - 16 : overflow
       const distance = Math.min(overflow, room)
       if (distance > 0) window.scrollBy(0, distance)
@@ -115,7 +116,7 @@ export function MoneyDemo() {
           )}
         </div>
       </div>
-      <Readout ref={receipt} result={reading} version={version} workaround={workaround} custom={!!draft} />
+      <Readout ref={reportArea} result={reading} version={version} custom={!!draft} />
     </section>
   )
 }
@@ -154,19 +155,31 @@ function AmountField({ name, label, text, error, onChange }: FieldProps) {
 
 type ReadoutProps = {
   ref: Ref<HTMLDivElement>
-  result: ReturnType<typeof interpret>
+  result: Reading
   version: Version
-  workaround: boolean
   custom: boolean
 }
 
-function Readout({ ref, result, version, workaround, custom }: ReadoutProps) {
+function ReportDownload({ version, result }: Pick<ReadoutProps, 'version' | 'result'>) {
+  const label = <><Download size={17} aria-hidden /> Download regression report <span>JSON</span></>
+  if (!result.ok) return <button type="button" className="report" disabled>{label}</button>
+
+  const json = JSON.stringify(regressionReport(version, result), null, 2) + '\n'
+  return (
+    <a className="report" download={`synthetic-regression-${version}-${result.currency}.json`}
+      href={'data:application/json;charset=utf-8,' + encodeURIComponent(json)}>
+      {label}
+    </a>
+  )
+}
+
+function Readout({ ref, result, version, custom }: ReadoutProps) {
   const amount = result.ok ? formatMoney(result.interpreted, result.currency) : ''
   const match = result.ok && result.match
   const status = !result.ok ? 'Check input' : match ? 'Match' : 'Mismatch'
   return (
     <div className="readout-area">
-      <div ref={ref} className="receipt" role="status" aria-atomic="true">
+      <div className="receipt" role="status" aria-atomic="true">
         <div className="panel-title">
           <h2><Terminal aria-hidden /> Function readout</h2>
           <span className={match ? 'badge match' : 'badge mismatch'}>
@@ -179,7 +192,7 @@ function Readout({ ref, result, version, workaround, custom }: ReadoutProps) {
             <div><dt>Raw input</dt><dd>{result.raw} {result.currency}</dd></div>
             <div className="total">
               <dt>Interpreted amount
-                <small>{result.raw} {workaround ? '× 100' : '× 1'}</small>
+                <small>{result.raw} {result.workaround ? '× 100' : '× 1'}</small>
               </dt>
               <dd className={match ? '' : 'wrong'} data-long={amount.length > 12}>{amount}</dd>
             </div>
@@ -202,6 +215,7 @@ function Readout({ ref, result, version, workaround, custom }: ReadoutProps) {
           <span>Synthetic · {version}</span>
         </div>
       </div>
+      <div ref={ref}><ReportDownload version={version} result={result} /></div>
     </div>
   )
 }

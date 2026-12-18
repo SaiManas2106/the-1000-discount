@@ -34,20 +34,31 @@ export function parseDecimal(value: unknown): Decimal {
   return { text: value, units: BigInt(whole) * scale + BigInt(fraction.padEnd(6, '0')) }
 }
 
-export function formatMoney(units: bigint, currency: Currency): string {
+function decimalParts(units: bigint, currency: Currency) {
   if (units < 0n) throw new RangeError('Money amounts must be non-negative.')
-  const whole = (units / scale).toLocaleString('en-US')
   const digits = (units % scale).toString().padStart(6, '0').replace(/0+$/, '')
   const fraction = currency === 'USD' ? digits.padEnd(2, '0') : digits
-  return (currency === 'USD' ? '$' : '¥') + whole + (fraction ? '.' + fraction : '')
+  return { whole: units / scale, suffix: fraction ? '.' + fraction : '' }
 }
 
-type Reading =
+export function formatMoney(units: bigint, currency: Currency): string {
+  const { whole, suffix } = decimalParts(units, currency)
+  return (currency === 'USD' ? '$' : '¥') + whole.toLocaleString('en-US') + suffix
+}
+
+export function formatDecimal(units: bigint, currency: Currency): string {
+  const { whole, suffix } = decimalParts(units, currency)
+  return whole.toString() + suffix
+}
+
+export type Reading =
   | { ok: false; errors: { raw?: string; expected?: string } }
   | {
       ok: true
       currency: Currency
       raw: string
+      expected: string
+      workaround: boolean
       intended: bigint
       interpreted: bigint
       difference: bigint
@@ -88,6 +99,8 @@ export function interpret(value: unknown, expected: unknown, workaround: boolean
     ok: true,
     currency: value.currencyCode,
     raw: raw.text,
+    expected: intended.text,
+    workaround,
     intended: intended.units,
     interpreted,
     difference: delta < 0n ? -delta : delta,
