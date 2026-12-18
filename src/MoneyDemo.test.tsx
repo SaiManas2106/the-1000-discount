@@ -140,6 +140,19 @@ describe('custom amounts', () => {
   })
 })
 
+it.each([
+  ['Bundle', '2027-01', ['[]'], '$0.00'],
+  ['Bundle', '2027-04', ['["3.00","2.00"]'], '$5.00'],
+  ['Split cart line', '2027-01', ['["6.00"]', '["6.00"]'], '$12.00'],
+  ['Split cart line', '2027-04', ['["6.00"]', '[]'], '$6.00'],
+] as const)('shows the exact %s allocations by line and total for %s', (title, version, lines, total) => {
+  render(<AllocationExamples />)
+  const table = within(screen.getByRole('table', { name: title + ' amounts in USD' }))
+  const row = within(table.getByRole('rowheader', { name: version }).closest('tr')!)
+  expect(row.getAllByRole('code').map(line => line.textContent)).toEqual(lines)
+  expect(row.getAllByRole('cell')[1]?.textContent).toBe(total)
+})
+
 it.each(['Bundle', 'Split cart line'])('shows and hides the same %s JSON that downloads', title => {
   render(<AllocationExamples />)
   const card = within(screen.getByRole('article', { name: title }))
@@ -184,6 +197,33 @@ describe('one-click regression report', () => {
     })
     fireEvent.click(button('Reset'))
     expect(report()).toEqual(original)
+  })
+
+  it('preserves a millionth of a yen on screen, in the report and on manual replay', () => {
+    render(<MoneyDemo />)
+    fireEvent.click(radio('2027-04'))
+    fireEvent.click(radio('JPY'))
+    fireEvent.click(workaround())
+    fireEvent.click(button('Custom amounts'))
+    edit('Raw', '12.000001')
+    edit('Expected', '12')
+    expectReading('Mismatch', '¥12', '12.000001 JPY', '¥12.000001', '¥0.000001')
+    const saved = report()
+    expect(saved).toMatchObject({
+      apiVersion: '2027-04', currency: 'JPY', workaroundX100: false,
+      rawAmount: '12.000001', expectedAmount: '12', interpretedAmount: '12.000001',
+      absoluteDifference: '0.000001', match: false,
+    })
+
+    fireEvent.click(button('Reset'))
+    fireEvent.click(radio(saved.apiVersion))
+    fireEvent.click(radio(saved.currency))
+    if (workaround().getAttribute('aria-checked') !== String(saved.workaroundX100)) fireEvent.click(workaround())
+    fireEvent.click(button('Custom amounts'))
+    edit('Raw', saved.rawAmount)
+    edit('Expected', saved.expectedAmount)
+    expectReading('Mismatch', '¥12', '12.000001 JPY', '¥12.000001', '¥0.000001')
+    expect(report()).toEqual(saved)
   })
 
   it('retains typed zeros, the smallest gap and every digit of the largest product', () => {
