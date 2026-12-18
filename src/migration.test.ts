@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { compareMigration, type Amounts } from './migration'
+import { migrationReport } from './report'
+
+const sample: Amounts = { '2027-01': '0.1', '2027-04': '10.0', expected: '10.00' }
+
+describe('synthetic migration comparison', () => {
+  it('pins the two independent changes, both failure directions and their exact gaps', () => {
+    const result = compareMigration('USD', sample)
+    if (!result.ok) throw new Error('Expected all four readings')
+    expect(migrationReport(result)).toEqual({
+      schemaVersion: 1, synthetic: true, description: expect.stringContaining('No customer is charged'),
+      currency: 'USD', expectedAmount: '10.00',
+      scenarios: [
+        { scenario: 'Before upgrade', apiVersion: '2027-01', workaroundX100: true,
+          rawAmount: '0.1', interpretedAmount: '10.00', absoluteDifference: '0.00', match: true },
+        { scenario: 'Upgrade API only', apiVersion: '2027-04', workaroundX100: true,
+          rawAmount: '10.0', interpretedAmount: '1000.00', absoluteDifference: '990.00', match: false },
+        { scenario: 'Remove ×100 only', apiVersion: '2027-01', workaroundX100: false,
+          rawAmount: '0.1', interpretedAmount: '0.10', absoluteDifference: '9.90', match: false },
+        { scenario: 'Complete migration', apiVersion: '2027-04', workaroundX100: false,
+          rawAmount: '10.0', interpretedAmount: '10.00', absoluteDifference: '0.00', match: true },
+      ],
+    })
+  })
+
+  it('uses the supplied JPY inputs even when the upgraded reading is one millionth low', () => {
+    const result = compareMigration('JPY', { '2027-01': '0.1200', '2027-04': '11.999999', expected: '12.00' })
+    if (!result.ok) throw new Error('Expected valid JPY inputs')
+    const report = migrationReport(result)
+    expect(report.expectedAmount).toBe('12.00')
+    expect(report.scenarios.map(row => [row.rawAmount, row.interpretedAmount, row.absoluteDifference, row.match]))
+      .toEqual([
+        ['0.1200', '12', '0', true],
+        ['11.999999', '1199.9999', '1187.9999', false],
+        ['0.1200', '0.12', '11.88', false],
+        ['11.999999', '11.999999', '0.000001', false],
+      ])
+  })
+
+  it('keeps every digit at the upper bound without clipping the product', () => {
+    const result = compareMigration('USD', {
+      '2027-01': '0', '2027-04': '999999999999.999999', expected: '999999999999.999998',
+    })
+    if (!result.ok) throw new Error('Expected valid boundary inputs')
+    const rows = migrationReport(result).scenarios
+    expect(rows[1]).toMatchObject({ interpretedAmount: '99999999999999.9999', absoluteDifference: '98999999999999.999902' })
+    expect(rows[3]).toMatchObject({ absoluteDifference: '0.000001', match: false })
+  })
+
+  it.each(['2027-01', '2027-04', 'expected'] as const)('rejects invalid %s without partial results', key => {
+    for (const invalid of ['', '00', '10%', '1e2', '1\n2', '0.0000001', '1000000000000', '9'.repeat(100_000)]) {
+      const result = compareMigration('USD', { ...sample, [key]: invalid })
+      expect(result).toEqual({ ok: false, errors: { [key]: expect.any(String) } })
+    }
+  })
+
+  it('reports all invalid fields at once', () => {
+    expect(compareMigration('JPY', { '2027-01': '', '2027-04': '-1', expected: '1,000' })).toEqual({
+      ok: false, errors: { '2027-01': expect.any(String), '2027-04': expect.any(String), expected: expect.any(String) },
+    })
+  })
+})
