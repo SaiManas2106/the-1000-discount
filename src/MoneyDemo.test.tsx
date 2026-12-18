@@ -1,0 +1,153 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it } from 'vitest'
+import { AllocationExamples } from './AllocationExamples'
+import { MoneyDemo } from './MoneyDemo'
+
+afterEach(cleanup)
+
+const button = (name: string) => screen.getByRole('button', { name })
+const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name })
+const workaround = () => screen.getByRole('switch', { name: 'Old ×100 workaround' })
+const field = (name: 'Raw' | 'Expected') =>
+  screen.getByRole<HTMLInputElement>('textbox', { name: name + ' amount' })
+
+function edit(name: 'Raw' | 'Expected', value: string) {
+  fireEvent.change(field(name), { target: { value } })
+}
+
+function expectReading(status: 'Match' | 'Mismatch' | 'Check input', ...amounts: string[]) {
+  const receipt = within(screen.getByRole('status'))
+  expect(receipt.queryAllByRole('definition').map(item => item.textContent)).toEqual(amounts)
+  expect(receipt.queryByText(status)).not.toBeNull()
+}
+
+describe('walkthrough controls', () => {
+  it('reveals the stale correction, fixes it and switches back independently', async () => {
+    const user = userEvent.setup()
+    render(<MoneyDemo />)
+    expectReading('Match', '$10.00', '0.1 USD', '$10.00')
+    await user.click(radio('2027-04'))
+    expectReading('Mismatch', '$10.00', '10.0 USD', '$1,000.00')
+    await user.click(workaround())
+    expect(workaround().getAttribute('aria-checked')).toBe('false')
+    expectReading('Match', '$10.00', '10.0 USD', '$10.00')
+    await user.click(radio('2027-01'))
+    expectReading('Mismatch', '$10.00', '0.1 USD', '$0.10')
+    await user.click(radio('JPY'))
+    expectReading('Mismatch', '¥1,000', '10.0 JPY', '¥10')
+    await user.tab()
+    expect(document.activeElement).toBe(workaround())
+    await user.keyboard('[Space]')
+    expectReading('Match', '¥1,000', '10.0 JPY', '¥1,000')
+    await user.click(radio('2027-04'))
+    expectReading('Mismatch', '¥1,000', '1000 JPY', '¥100,000')
+    await user.click(workaround())
+    expectReading('Match', '¥1,000', '1000 JPY', '¥1,000')
+  })
+
+  it('resets the API, currency, workaround and drafts after an invalid edit', () => {
+    render(<MoneyDemo />)
+    fireEvent.click(button('Custom amounts'))
+    edit('Raw', '5')
+    fireEvent.click(radio('2027-04'))
+    fireEvent.click(radio('JPY'))
+    fireEvent.click(workaround())
+    edit('Expected', '')
+    expectReading('Check input')
+    fireEvent.click(button('Reset'))
+    expect(radio('2027-01').checked).toBe(true)
+    expect(radio('USD').checked).toBe(true)
+    expect(workaround().getAttribute('aria-checked')).toBe('true')
+    expect(button('Custom amounts').getAttribute('aria-expanded')).toBe('false')
+    expectReading('Match', '$10.00', '0.1 USD', '$10.00')
+    fireEvent.click(button('Custom amounts'))
+    expect(field('Raw').value).toBe('0.1')
+    fireEvent.click(radio('JPY'))
+    expect(field('Expected').value).toBe('1000')
+  })
+})
+
+describe('custom amounts', () => {
+  it('keeps raw edits per API, shares expectations only within a currency and clears on close', () => {
+    render(<MoneyDemo />)
+    fireEvent.click(button('Custom amounts'))
+    edit('Raw', '0.012')
+    edit('Expected', '1.20')
+    expectReading('Match', '$1.20', '0.012 USD', '$1.20')
+    fireEvent.click(radio('2027-04'))
+    expect(field('Raw').value).toBe('10.0')
+    expect(field('Expected').value).toBe('1.20')
+    edit('Raw', '1.20')
+    fireEvent.click(radio('JPY'))
+    expect(field('Raw').value).toBe('1000')
+    edit('Raw', '2')
+    edit('Expected', '200')
+    expectReading('Match', '¥200', '2 JPY', '¥200')
+    fireEvent.click(radio('USD'))
+    expectReading('Mismatch', '$1.20', '1.20 USD', '$120.00', '$118.80')
+    fireEvent.click(radio('2027-01'))
+    expectReading('Match', '$1.20', '0.012 USD', '$1.20')
+    fireEvent.click(button('Custom amounts'))
+    expectReading('Match', '$10.00', '0.1 USD', '$10.00')
+    fireEvent.click(button('Custom amounts'))
+    expect(field('Expected').value).toBe('10.00')
+    fireEvent.click(radio('2027-04'))
+    expect(field('Raw').value).toBe('10.0')
+  })
+
+  it.each([
+    ['Precision stress test', '999999999999.999998', '999999999999.999999', false, 'Mismatch',
+      ['$999,999,999,999.999999', '999999999999.999998 USD', '$999,999,999,999.999998', '$0.000001']],
+    ['Trailing zeros', '0.2900', '29.000000', true, 'Match', ['$29.00', '0.2900 USD', '$29.00']],
+    ['One millionth', '0.000001', '0', false, 'Mismatch', ['$0.00', '0.000001 USD', '$0.000001', '$0.000001']],
+    ['Too many decimals', '0.0000001', '10', false, 'Check input', []],
+  ] as const)('loads %s into the selected API and sets its own workaround', (
+    name, raw, expected, enabled, status, amounts,
+  ) => {
+    render(<MoneyDemo />)
+    fireEvent.click(radio('2027-04'))
+    fireEvent.click(radio('JPY'))
+    if (enabled) fireEvent.click(workaround())
+    fireEvent.click(button('Custom amounts'))
+    fireEvent.click(button(name))
+    expect(workaround().getAttribute('aria-checked')).toBe(String(enabled))
+    expect(radio('USD').checked && radio('2027-04').checked).toBe(true)
+    expect(button(name).getAttribute('aria-current')).toBe('true')
+    expect(field('Raw').value).toBe(raw)
+    expect(field('Expected').value).toBe(expected)
+    expectReading(status, ...amounts)
+    fireEvent.click(radio('2027-01'))
+    expect(field('Raw').value).toBe('0.1')
+  })
+
+  it('pauses on a multiline paste or missing expectation and resumes only when both are fixed', async () => {
+    const user = userEvent.setup()
+    render(<MoneyDemo />)
+    await user.click(button('Custom amounts'))
+    await user.clear(field('Raw'))
+    await user.paste('1\r\n2')
+    expect(field('Raw').value).toBe('1↵2')
+    expect(field('Raw').getAttribute('aria-invalid')).toBe('true')
+    await user.clear(field('Expected'))
+    expect(field('Expected').getAttribute('aria-invalid')).toBe('true')
+    expectReading('Check input')
+    edit('Raw', '0')
+    expectReading('Check input')
+    edit('Expected', '0')
+    expectReading('Match', '$0.00', '0 USD', '$0.00')
+  })
+})
+
+it.each(['Bundle', 'Split cart line'])('shows and hides the same %s JSON that downloads', title => {
+  render(<AllocationExamples />)
+  const card = within(screen.getByRole('article', { name: title }))
+  const toggle = card.getByLabelText('View JSON for ' + title)
+  const download = card.getByRole<HTMLAnchorElement>('link', { name: 'Download JSON for ' + title })
+  fireEvent.click(toggle)
+  expect(toggle.closest('details')?.open).toBe(true)
+  expect(card.getByRole('region').textContent).toBe(decodeURIComponent(download.href.split(',')[1]!))
+  fireEvent.click(toggle)
+  expect(toggle.closest('details')?.open).toBe(false)
+})
