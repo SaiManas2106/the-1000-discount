@@ -30,6 +30,8 @@ Run `npm run dev` and open the local URL Vite prints. Stop the server with Ctrl+
 
 Tab between controls, use the arrow keys in a radio group and press Space to toggle the workaround. **Reset** restores all defaults and clears edits.
 
+**See both mistakes together.** Select **Reset**, expand **Migration comparison** below the receipt and choose **Download migration report**. The four rows show the two correct $10 readings alongside the $990.00 overstatement and $9.90 understatement.
+
 ## Synthetic reference results
 
 The [Shopify change notice](https://shopify.dev/changelog/posts/functions-cart-input-corrected-discounts-2027-04) describes three changes to cart input. Affected Functions see the correction when they upgrade to 2027-04 or later. Functions on 2027-01 or earlier keep the old values. **Cart Transform and Fulfillment Constraints are excluded** because their inputs always have empty discount lists.
@@ -58,7 +60,24 @@ Try changing the last digit of the stress test’s raw input from 8 to 9. The re
 
 - Both fields accept unsigned decimal strings from `0` to `999999999999.999999` inclusive. Use 1–12 ASCII whole digits, then optionally a dot and 1–6 fractional digits. Only zero itself can start the whole part with a zero.
 - Examples of rejected input include blanks, `.5`, `1.`, `01`, `-0`, `+5`, `1,50`, `1e2`, `10%`, whitespace and values beyond either limit. Invalid fields pause the reading. Zero must be explicit.
-- Each currency has a separate draft. The two versions share its expectation and have independent raw inputs. Switching API selects a raw input. It never rescales a typed value. Closing the editor discards drafts. The page keeps edits in memory and sends nothing over the network.
+- Each currency has a separate draft. The two versions share its expectation and have independent raw inputs. Switching API selects a raw input. It never rescales a typed value. Closing **Custom amounts** discards all drafts, including comparison edits. The page keeps edits in memory and sends nothing over the network.
+
+### Compare a migration
+
+Expand **Migration comparison** to enter a raw value for each API and one expected amount. The comparison shares the walkthrough’s currency and values. **Sample** marks an untouched reference input. **Custom** marks a manual edit or a preset. Changing one raw amount leaves the other alone, even if the second one is still a sample. Collapsing the comparison preserves drafts.
+
+Try a synthetic JPY case with old raw `0.1200`, corrected raw `12.000001` and expected `12.00`. The table computes both switch positions for each API regardless of the switch above.
+
+| Scenario | API | ×100 | Internal reading | Absolute difference |
+| --- | --- | --- | --- | --- |
+| Before upgrade | 2027-01 | On | ¥12 | ¥0 |
+| Upgrade API only | 2027-04 | On | ¥1,200.0001 | ¥1,188.0001 |
+| Remove ×100 only | 2027-01 | Off | ¥0.12 | ¥11.88 |
+| Complete migration | 2027-04 | Off | ¥12.000001 | ¥0.000001 |
+
+Only the first reading matches. Change the corrected raw to `12` to see the last row match too. Providing both raw inputs lets the lab detect an unexpected value after an upgrade. It never derives one input from the other.
+
+**Download migration report** saves one synthetic JSON file with the shared currency, expected string and four scenarios. Each includes the API, raw string, workaround, exact reading, absolute difference and verdict. Invalid input in any of the three fields hides the table and blocks that file. The separate receipt can still report a valid active case if only the other API’s input is invalid. All results describe the supplied data and cannot establish that a live Function is safe to upgrade.
 
 ### Save and reproduce a reading
 
@@ -73,7 +92,9 @@ Select **Download regression report** below the receipt to save the current synt
 - [Money](src/money.ts) separates the versioned samples from interpretation. The pure interpreter requires a fixed value tagged `__typename: "MoneyV2"`, a USD or JPY `currencyCode` and a decimal string `amount`. Missing values, percentages, unsupported currencies and JavaScript numbers are rejected.
 - The parser bounds input length before conversion. It scales the digits to integer millionths using `bigint`. Multiplication, comparison and display preserve all significant digits, including fractions of a yen or a cent. The input bound does not cap the computed product. These are lab limits, with no currency conversion or checkout rounding.
 - [Money tests](src/money.test.ts) specify all eight readings independently, including the stale multiplier. A 104-case sweep uses powers of ten to check all supported digit widths and the first rejected widths. Tests also cover explicit zero, sub-cent differences, adjacent values beyond safe integer precision, inherited fields, malformed inputs in both fields and a 100,000-character string.
-- [Interaction tests](src/MoneyDemo.test.tsx) use Testing Library and jsdom in Node to operate the React controls. They check the walkthrough, Reset, presets, separate drafts, pasted line breaks, allocation disclosures and decoded report contents. Real browser layout and file downloads are checked separately.
+- [Independent numerical tests](src/numerical.test.ts) shift decimal digits and group them manually to predict results without calling the production parser, multiplier or formatter for expected values. The deterministic sweep covers 512 raw strings × two currencies × two switch states × two expectations, or 4,096 valid readings. A further 2,048 checks insert forbidden characters in either field. These are cases inside five Vitest tests, with no external service, random seed or extra command.
+- [Interaction tests](src/MoneyDemo.test.tsx) use Testing Library and jsdom in Node to operate the React controls. They check the walkthrough, Reset, presets, separate drafts, pasted line breaks, allocation amounts and sums by API row, and a fractional JPY export replayed after Reset. Real browser layout and file downloads are checked separately.
+- [Migration tests](src/migration.test.ts) check both error directions, exact exports, large products and invalid inputs. [Comparison controls](src/MigrationComparison.test.tsx) cover the displayed rows, keyboard access, shared edits, per-currency drafts, report recovery and cases where zero or all four readings match.
 - [Allocation tests](src/allocations.test.ts) assert the lists, identities and sums in both versions. [Rendering tests](src/page.test.tsx) use React’s server renderer in Node to check the initial receipt and decode both JSON download links.
 
 ### Synthetic allocations
