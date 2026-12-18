@@ -112,7 +112,6 @@ legend { margin-bottom: 8px; }
   height: 46px;
   border: 1px solid #d6d8de;
   border-radius: 9px;
-  transition: background-color 120ms;
 }
 .choices :hover + span { background: #f1f4ff; border-color: #9daee9; }
 .choices :focus-visible + span { outline: 3px solid #1e38ac; outline-offset: 3px; }
@@ -294,5 +293,5 @@ dl .total { border-top: 2px dashed #dfe1e6; margin-top: 23px; padding-top: 22px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workaround i::before, .choices span { transition: none; }
+  .workaround i::before { transition: none; }
 }

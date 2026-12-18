@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Info } from 'lucide-react'
+import { AllocationExamples } from './AllocationExamples'
 import { MoneyDemo } from './MoneyDemo'
 import artwork from './discount.svg'
 import './styles.css'
@@ -33,6 +34,22 @@ function App() {
           <Info size={18} aria-hidden />
           <span><strong>All examples are synthetic.</strong> Amounts show what the Function reads internally. No customer is charged.</span>
         </p>
+        <AllocationExamples />
+        <footer className="notes">
+          <section>
+            <h2>When the change applies</h2>
+            <p>Only affected Functions that upgrade to 2027-04 or later get the corrected input.
+              Cart Transform and Fulfillment Constraints are excluded.</p>
+            <p>Older APIs divide fixed amounts by 100 in every currency, even JPY.
+              Remove the old corrections as you upgrade.</p>
+          </section>
+          <section>
+            <h2>Testing a real Function</h2>
+            <p>Shopify CLI already runs Function tests. This independent lab supplies synthetic examples
+              and expected results. The JSON hasn’t been validated with the CLI or a live store.</p>
+            <p>Sum the visible allocations to reproduce these cases. They don’t establish a general rule for removing duplicates.</p>
+          </section>
+        </footer>
       </main>
     </>
   )
