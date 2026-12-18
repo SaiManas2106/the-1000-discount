@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpRight, Info } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { AllocationExamples } from './AllocationExamples'
 import { MoneyDemo } from './MoneyDemo'
 import flask from './flask.svg'
@@ -33,10 +33,6 @@ function App() {
           <img className="art" src={artwork} alt="" />
         </div>
         <MoneyDemo />
-        <p className="notice">
-          <Info size={18} aria-hidden />
-          <span><strong>All examples are synthetic.</strong> Amounts show what the Function reads internally. No customer is charged.</span>
-        </p>
         <AllocationExamples />
         <footer className="notes">
           <section>

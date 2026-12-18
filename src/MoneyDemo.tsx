@@ -1,35 +1,49 @@
-import { useRef, useState, type ClipboardEvent, type DragEvent, type Ref } from 'react'
+import { useRef, useState, type Ref } from 'react'
 import {
-  Check, ChevronDown, CircleAlert, Download, PencilLine, RotateCcw, SlidersHorizontal, Terminal,
+  Check, ChevronDown, CircleAlert, Info, PencilLine, RotateCcw, SlidersHorizontal, Terminal,
 } from 'lucide-react'
+import { AmountField } from './AmountField'
+import { MigrationComparison } from './MigrationComparison'
+import { ReportDownload } from './ReportDownload'
+import type { Amounts } from './migration'
 import { customPresets } from './examples/custom'
 import { example, formatMoney, interpret, type Currency, type Reading, type Version } from './money'
 import { regressionReport } from './report'
 
-type Edits = Partial<Record<Version | 'expected', string>>
+type Edits = Partial<Amounts>
 type Draft = Record<Currency, Edits>
 
 export function MoneyDemo() {
   const [version, setVersion] = useState<Version>('2027-01')
   const [currency, setCurrency] = useState<Currency>('USD')
   const [workaround, setWorkaround] = useState(true)
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [draft, setDraft] = useState<Draft>({ USD: {}, JPY: {} })
+  const [customOpen, setCustomOpen] = useState(false)
+  const [comparisonOpen, setComparisonOpen] = useState(false)
   const reportArea = useRef<HTMLDivElement>(null)
 
   function reset() {
     setVersion('2027-01')
     setCurrency('USD')
     setWorkaround(true)
-    setDraft(null)
+    setDraft({ USD: {}, JPY: {} })
+    setCustomOpen(false)
+    setComparisonOpen(false)
   }
 
   const sample = example(currency, version)
-  const raw = draft?.[currency][version] ?? sample.value.amount
-  const expected = draft?.[currency].expected ?? sample.expected
+  const edits = draft[currency]
+  const amounts: Amounts = {
+    '2027-01': edits['2027-01'] ?? example(currency, '2027-01').value.amount,
+    '2027-04': edits['2027-04'] ?? example(currency, '2027-04').value.amount,
+    expected: edits.expected ?? sample.expected,
+  }
+  const raw = amounts[version]
+  const expected = amounts.expected
   const reading = interpret({ ...sample.value, amount: raw }, expected, workaround)
 
   function edit(code: Currency, changes: Edits) {
-    if (draft) setDraft({ ...draft, [code]: { ...draft[code], ...changes } })
+    setDraft(previous => ({ ...previous, [code]: { ...previous[code], ...changes } }))
   }
 
   function loadPreset(preset: typeof customPresets[number], button: HTMLButtonElement) {
@@ -48,108 +62,88 @@ export function MoneyDemo() {
   }
 
   return (
-    <section className="demo" aria-label="Synthetic fixed-amount discount">
-      <div className="controls">
-        <div className="panel-title">
-          <h2><SlidersHorizontal aria-hidden /> Test controls</h2>
-          <button type="button" className="reset" onClick={reset}>
-            <RotateCcw size={16} aria-hidden /> Reset
+    <>
+      <section className="demo" aria-label="Synthetic fixed-amount discount">
+        <div className="controls">
+          <div className="panel-title">
+            <h2><SlidersHorizontal aria-hidden /> Test controls</h2>
+            <button type="button" className="reset" onClick={reset}>
+              <RotateCcw size={16} aria-hidden /> Reset
+            </button>
+          </div>
+          <fieldset>
+            <legend>API version</legend>
+            <div className="choices versions">
+              {(['2027-01', '2027-04'] as const).map(api => (
+                <label key={api}>
+                  <input type="radio" name="version" value={api}
+                    checked={version === api} onChange={() => setVersion(api)} />
+                  <span>{api}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Currency</legend>
+            <div className="choices currencies">
+              {(['USD', 'JPY'] as const).map(code => (
+                <label key={code}>
+                  <input type="radio" name="currency" value={code}
+                    checked={currency === code} onChange={() => setCurrency(code)} />
+                  <span><b aria-hidden>{code === 'USD' ? '$' : '¥'}</b> {code}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <button type="button" role="switch" aria-checked={workaround} className="workaround"
+            onClick={() => setWorkaround(!workaround)}>
+            Old ×100 workaround
+            <span aria-hidden>{workaround ? 'On' : 'Off'}<i /></span>
           </button>
-        </div>
-        <fieldset>
-          <legend>API version</legend>
-          <div className="choices versions">
-            {(['2027-01', '2027-04'] as const).map(api => (
-              <label key={api}>
-                <input type="radio" name="version" value={api}
-                  checked={version === api} onChange={() => setVersion(api)} />
-                <span>{api}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Currency</legend>
-          <div className="choices currencies">
-            {(['USD', 'JPY'] as const).map(code => (
-              <label key={code}>
-                <input type="radio" name="currency" value={code}
-                  checked={currency === code} onChange={() => setCurrency(code)} />
-                <span><b aria-hidden>{code === 'USD' ? '$' : '¥'}</b> {code}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <button type="button" role="switch" aria-checked={workaround} className="workaround"
-          onClick={() => setWorkaround(!workaround)}>
-          Old ×100 workaround
-          <span aria-hidden>{workaround ? 'On' : 'Off'}<i /></span>
-        </button>
-        <button type="button" aria-expanded={!!draft} aria-controls="custom" className="custom-toggle"
-          onClick={() => setDraft(draft ? null : { USD: {}, JPY: {} })}>
-          <PencilLine size={17} aria-hidden /> Custom amounts <ChevronDown size={18} aria-hidden />
-        </button>
-        <div id="custom" hidden={!draft}>
-          {draft && (
-            <>
-              <fieldset className="presets">
-                <legend>Synthetic USD presets</legend>
-                <div>
-                  {customPresets.map(preset => (
-                    <button key={preset.label} type="button" onClick={event => loadPreset(preset, event.currentTarget)}
-                      aria-current={currency === 'USD' && raw === preset.raw &&
-                        expected === preset.expected && workaround === preset.workaround}>
-                      {preset.label}
-                    </button>
-                  ))}
+          <button type="button" aria-expanded={customOpen} aria-controls="custom" className="custom-toggle"
+            onClick={() => {
+              if (customOpen) setDraft({ USD: {}, JPY: {} })
+              setCustomOpen(!customOpen)
+            }}>
+            <PencilLine size={17} aria-hidden /> Custom amounts <ChevronDown size={18} aria-hidden />
+          </button>
+          <div id="custom" hidden={!customOpen}>
+            {customOpen && (
+              <>
+                <fieldset className="presets">
+                  <legend>Synthetic USD presets</legend>
+                  <div>
+                    {customPresets.map(preset => (
+                      <button key={preset.label} type="button" onClick={event => loadPreset(preset, event.currentTarget)}
+                        aria-current={currency === 'USD' && raw === preset.raw &&
+                          expected === preset.expected && workaround === preset.workaround}>
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="fields">
+                  <AmountField name="raw" label="Raw amount" text={raw}
+                    error={reading.ok ? undefined : reading.errors.raw} onChange={text => edit(currency, { [version]: text })} />
+                  <AmountField name="expected" label="Expected amount" text={expected}
+                    error={reading.ok ? undefined : reading.errors.expected} onChange={text => edit(currency, { expected: text })} />
                 </div>
-              </fieldset>
-              <div className="fields">
-                <AmountField name="raw" label="Raw amount" text={raw}
-                  error={reading.ok ? undefined : reading.errors.raw} onChange={text => edit(currency, { [version]: text })} />
-                <AmountField name="expected" label="Expected amount" text={expected}
-                  error={reading.ok ? undefined : reading.errors.expected} onChange={text => edit(currency, { expected: text })} />
-              </div>
-              <p id="format">Enter 0 to 999999999999.999999 with up to 6 decimals. Use a dot, no signs, spaces, commas or leading zeros.</p>
-              <p>Presets turn ×100 on or off. Both APIs share the expected {currency} amount but keep separate raw inputs. Close to discard edits.</p>
-            </>
-          )}
+                <p id="format">Enter 0 to 999999999999.999999 with up to 6 decimals. Use a dot, no signs, spaces, commas or leading zeros.</p>
+                <p>Presets turn ×100 on or off. Both APIs share the expected {currency} amount but keep separate raw inputs. Closing Custom amounts clears all edits, including the comparison.</p>
+              </>
+            )}
+          </div>
         </div>
-      </div>
-      <Readout ref={reportArea} result={reading} version={version} custom={!!draft} />
-    </section>
-  )
-}
-
-type FieldProps = {
-  name: string
-  label: string
-  text: string
-  error?: string
-  onChange: (text: string) => void
-}
-
-function AmountField({ name, label, text, error, onChange }: FieldProps) {
-  // Single-line inputs silently strip line breaks. Keep them visible and invalid.
-  function preserveBreaks(event: ClipboardEvent<HTMLInputElement> | DragEvent<HTMLInputElement>) {
-    const data = 'clipboardData' in event ? event.clipboardData : event.dataTransfer
-    const incoming = data.getData('text/plain')
-    if (!/[\r\n]/.test(incoming)) return
-    event.preventDefault()
-    const { selectionStart, selectionEnd } = event.currentTarget
-    const marked = incoming.replace(/\r\n?|\n/g, '↵')
-    onChange(text.slice(0, selectionStart ?? 0) + marked + text.slice(selectionEnd ?? text.length))
-  }
-
-  return (
-    <div>
-      <label htmlFor={name}>{label}</label>
-      <input id={name} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
-        onPaste={preserveBreaks} onDrop={preserveBreaks}
-        value={text} onChange={event => onChange(event.target.value)} aria-invalid={!!error}
-        aria-describedby={error ? name + '-error format' : 'format'} />
-      {error && <span className="error" id={name + '-error'}>{error}</span>}
-    </div>
+        <Readout ref={reportArea} result={reading} version={version} custom={customOpen || Object.keys(edits).length > 0} />
+      </section>
+      <p className="notice">
+        <Info size={18} aria-hidden />
+        <span><strong>All examples are synthetic.</strong> Amounts show what the Function reads internally. No customer is charged.</span>
+      </p>
+      <MigrationComparison open={comparisonOpen} onToggle={() => setComparisonOpen(!comparisonOpen)}
+        currency={currency} onCurrency={setCurrency} amounts={amounts} edits={edits}
+        onEdit={changes => edit(currency, changes)} />
+    </>
   )
 }
 
@@ -158,19 +152,6 @@ type ReadoutProps = {
   result: Reading
   version: Version
   custom: boolean
-}
-
-function ReportDownload({ version, result }: Pick<ReadoutProps, 'version' | 'result'>) {
-  const label = <><Download size={17} aria-hidden /> Download regression report <span>JSON</span></>
-  if (!result.ok) return <button type="button" className="report" disabled>{label}</button>
-
-  const json = JSON.stringify(regressionReport(version, result), null, 2) + '\n'
-  return (
-    <a className="report" download={`synthetic-regression-${version}-${result.currency}.json`}
-      href={'data:application/json;charset=utf-8,' + encodeURIComponent(json)}>
-      {label}
-    </a>
-  )
 }
 
 function Readout({ ref, result, version, custom }: ReadoutProps) {
@@ -215,7 +196,11 @@ function Readout({ ref, result, version, custom }: ReadoutProps) {
           <span>Synthetic · {version}</span>
         </div>
       </div>
-      <div ref={ref}><ReportDownload version={version} result={result} /></div>
+      <div ref={ref}>
+        <ReportDownload label="Download regression report"
+          filename={result.ok ? `synthetic-regression-${version}-${result.currency}.json` : ''}
+          report={result.ok ? regressionReport(version, result) : null} />
+      </div>
     </div>
   )
 }
