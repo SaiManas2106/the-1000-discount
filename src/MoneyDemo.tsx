@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ClipboardEvent, type DragEvent } from 'react'
 import {
   Check, ChevronDown, CircleAlert, PencilLine, RotateCcw, SlidersHorizontal, Terminal,
 } from 'lucide-react'
@@ -100,10 +100,22 @@ type FieldProps = {
 }
 
 function AmountField({ name, label, text, error, onChange }: FieldProps) {
+  // Single-line inputs silently strip line breaks. Keep them visible and invalid.
+  function preserveBreaks(event: ClipboardEvent<HTMLInputElement> | DragEvent<HTMLInputElement>) {
+    const data = 'clipboardData' in event ? event.clipboardData : event.dataTransfer
+    const incoming = data.getData('text/plain')
+    if (!/[\r\n]/.test(incoming)) return
+    event.preventDefault()
+    const { selectionStart, selectionEnd } = event.currentTarget
+    const marked = incoming.replace(/\r\n?|\n/g, '↵')
+    onChange(text.slice(0, selectionStart ?? 0) + marked + text.slice(selectionEnd ?? text.length))
+  }
+
   return (
     <div>
       <label htmlFor={name}>{label}</label>
       <input id={name} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
+        onPaste={preserveBreaks} onDrop={preserveBreaks}
         value={text} onChange={event => onChange(event.target.value)} aria-invalid={!!error}
         aria-describedby={error ? name + '-error format' : 'format'} />
       {error && <span className="error" id={name + '-error'}>{error}</span>}

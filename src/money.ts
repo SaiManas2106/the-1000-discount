@@ -25,6 +25,7 @@ export function parseDecimal(value: unknown): Decimal {
   if (typeof value !== 'string') return { error: 'Use a decimal string.' }
   // Reject huge strings before the regex or BigInt gets to see them.
   if (value.length > 19) return { error: bounds }
+  if (/[\r\n↵]/.test(value)) return { error: 'Use one line. Remove the line break.' }
   if (!/^(0|[1-9][0-9]*)(\.[0-9]+)?$/.test(value)) {
     return { error: 'Use digits with an optional decimal point, like 0.25. Omit leading zeros.' }
   }

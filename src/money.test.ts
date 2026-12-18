@@ -110,6 +110,12 @@ describe('invalid inputs never produce a reading', () => {
     })
   })
 
+  it.each(['0\n', '0\r\n0', '0↵'])('keeps pasted line breaks in %j from turning into zero', (text) => {
+    expect(interpret(fixed(text), '0', false)).toMatchObject({
+      ok: false, errors: { raw: 'Use one line. Remove the line break.' },
+    })
+  })
+
   it('reports both failures together and distinguishes range errors', () => {
     expect(interpret(fixed(''), '1000000000000', false)).toEqual({
       ok: false,
