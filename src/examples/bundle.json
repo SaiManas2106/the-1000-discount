@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "example": "bundle",
+  "currency": "USD",
+  "2027-01": {
+    "lines": [
+      { "id": "bundle", "discountAllocations": [] }
+    ],
+    "expectedSum": "0.00"
+  },
+  "2027-04": {
+    "lines": [
+      {
+        "id": "bundle",
+        "discountAllocations": [
+          { "id": "component-a", "amount": "3.00" },
+          { "id": "component-b", "amount": "2.00" }
+        ]
+      }
+    ],
+    "expectedSum": "5.00"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "synthetic": true,
+  "example": "split-cart-line",
+  "currency": "USD",
+  "2027-01": {
+    "lines": [
+      { "id": "split-a", "discountAllocations": [{ "id": "offer", "amount": "6.00" }] },
+      { "id": "split-b", "discountAllocations": [{ "id": "offer", "amount": "6.00" }] }
+    ],
+    "expectedSum": "12.00"
+  },
+  "2027-04": {
+    "lines": [
+      { "id": "split-a", "discountAllocations": [{ "id": "offer", "amount": "6.00" }] },
+      { "id": "split-b", "discountAllocations": [] }
+    ],
+    "expectedSum": "6.00"
+  }
+}
