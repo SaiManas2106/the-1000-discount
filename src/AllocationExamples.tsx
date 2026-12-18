@@ -49,12 +49,12 @@ function AllocationCard({ fixture, title, children }: ExampleProps) {
       </table>
       <div className="fixture-actions">
         <details>
-          <summary aria-label={'View ' + title + ' JSON'}>
+          <summary aria-label={'View JSON for ' + title}>
             <Braces size={17} aria-hidden /> View JSON <ChevronDown size={16} aria-hidden />
           </summary>
           <pre role="region" tabIndex={0} aria-label={title + ' JSON'}>{json}</pre>
         </details>
-        <a download={'synthetic-' + fixture.example + '.json'} aria-label={'Download ' + title + ' JSON'}
+        <a download={'synthetic-' + fixture.example + '.json'} aria-label={'Download JSON for ' + title}
           href={'data:application/json;charset=utf-8,' + encodeURIComponent(json)}>
           <Download size={16} aria-hidden /> Download JSON
         </a>

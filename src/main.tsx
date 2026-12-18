@@ -7,6 +7,8 @@ import flask from './flask.svg'
 import artwork from './discount.svg'
 import './styles.css'
 
+const testingGuide = 'https://shopify.dev/docs/apps/build/functions/test-debug-functions'
+
 function App() {
   return (
     <>
@@ -16,7 +18,7 @@ function App() {
           <nav aria-label="Shopify documentation">
             <a href="https://shopify.dev/changelog/posts/functions-cart-input-corrected-discounts-2027-04"
               target="_blank" rel="noreferrer">Shopify notice <ArrowUpRight aria-hidden /></a>
-            <a href="https://shopify.dev/docs/apps/build/functions/test-debug-functions"
+            <a href={testingGuide}
               target="_blank" rel="noreferrer">Testing guide <ArrowUpRight aria-hidden /></a>
           </nav>
         </div>
@@ -46,7 +48,7 @@ function App() {
           </section>
           <section>
             <h2>Testing a real Function</h2>
-            <p>Shopify CLI already runs Function tests. This independent lab supplies synthetic examples
+            <p><a href={testingGuide} target="_blank" rel="noreferrer">Shopify CLI</a> already runs Function tests. This independent lab supplies synthetic examples
               and expected results. The JSON hasn’t been validated with the CLI or a live store.</p>
             <p>Sum the visible allocations to reproduce these cases. They don’t establish a general rule for removing duplicates.</p>
           </section>

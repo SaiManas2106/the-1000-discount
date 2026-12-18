@@ -80,7 +80,7 @@ export function MoneyDemo() {
                 <AmountField name="expected" label="Expected amount" text={expected}
                   error={reading.ok ? undefined : reading.errors.expected} onChange={text => edit('expected', text)} />
               </div>
-              <p id="format">Enter 0 to 999999999999.999999. Use up to 12 whole digits and 6 decimal places, like 0.125. No signs, leading zeros, spaces or separators.</p>
+              <p id="format">Enter 0 to 999999999999.999999. Use up to 12 whole digits and 6 decimal places, like 0.125. No signs, leading zeros, spaces or commas.</p>
               <p>Each API has its own raw amount. Both share the expected amount in {currency}. Close to restore presets.</p>
             </>
           )}
@@ -101,13 +101,13 @@ type FieldProps = {
 
 function AmountField({ name, label, text, error, onChange }: FieldProps) {
   return (
-    <label>
-      {label}
-      <input type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
+    <div>
+      <label htmlFor={name}>{label}</label>
+      <input id={name} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
         value={text} onChange={event => onChange(event.target.value)} aria-invalid={!!error}
         aria-describedby={error ? name + '-error format' : 'format'} />
       {error && <span className="error" id={name + '-error'}>{error}</span>}
-    </label>
+    </div>
   )
 }
 
