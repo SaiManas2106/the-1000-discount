@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { customPresets } from './examples/custom'
 import { example, formatMoney, interpret } from './money'
 
 const fixed = (amount: unknown, currencyCode = 'USD') => ({
@@ -35,7 +36,7 @@ describe('synthetic fixed amounts across the API upgrade', () => {
   it('reads ten dollars as exactly one thousand dollars with the stale workaround', () => {
     expect(interpret(fixed('10.0'), '10.00', true)).toEqual({
       ok: true, currency: 'USD', raw: '10.0', intended: 10_000_000n,
-      interpreted: 1_000_000_000n, match: false,
+      interpreted: 1_000_000_000n, difference: 990_000_000n, match: false,
     })
   })
 })
@@ -44,7 +45,7 @@ describe('custom amounts use millionths of a currency unit', () => {
   it('keeps the typed raw value and compares decimal equivalents exactly', () => {
     expect(interpret(fixed('0.2900'), '29.000000', true)).toEqual({
       ok: true, currency: 'USD', raw: '0.2900', intended: 29_000_000n,
-      interpreted: 29_000_000n, match: true,
+      interpreted: 29_000_000n, difference: 0n, match: true,
     })
   })
 
@@ -120,6 +121,34 @@ describe('invalid inputs never produce a reading', () => {
     expect(interpret(fixed(''), '1000000000000', false)).toEqual({
       ok: false,
       errors: { raw: 'Enter an amount.', expected: 'Use at most 12 whole digits and 6 decimal places.' },
+    })
+  })
+})
+
+describe('one-click synthetic USD presets', () => {
+  function run(label: string) {
+    const preset = customPresets.find(item => item.label === label)
+    if (!preset) throw new Error('Missing preset ' + label)
+    return interpret(fixed(preset.raw), preset.expected, preset.workaround)
+  }
+
+  it.each([
+    ['Precision stress test', '999999999999.999998', '$999,999,999,999.999999', '$999,999,999,999.999998', 1n],
+    ['Trailing zeros', '0.2900', '$29.00', '$29.00', 0n],
+    ['One millionth', '0.000001', '$0.00', '$0.000001', 1n],
+  ] as const)('%s preserves each digit and reports the absolute difference', (label, raw, expected, amount, gap) => {
+    const reading = run(label)
+    if (!reading.ok) throw new Error('Expected valid money for ' + label)
+    expect(reading.raw).toBe(raw)
+    expect(formatMoney(reading.intended, reading.currency)).toBe(expected)
+    expect(formatMoney(reading.interpreted, reading.currency)).toBe(amount)
+    expect(reading.match).toBe(gap === 0n)
+    expect(reading.difference).toBe(gap)
+  })
+
+  it('pauses the reading at the first unsupported decimal place', () => {
+    expect(run('Too many decimals')).toEqual({
+      ok: false, errors: { raw: 'Use at most 12 whole digits and 6 decimal places.' },
     })
   })
 })

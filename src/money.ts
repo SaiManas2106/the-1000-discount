@@ -49,6 +49,7 @@ type Reading =
       raw: string
       intended: bigint
       interpreted: bigint
+      difference: bigint
       match: boolean
     }
 
@@ -76,12 +77,14 @@ export function interpret(value: unknown, expected: unknown, workaround: boolean
   }
 
   const interpreted = workaround ? raw.units * 100n : raw.units
+  const delta = interpreted - intended.units
   return {
     ok: true,
     currency: value.currencyCode,
     raw: raw.text,
     intended: intended.units,
     interpreted,
-    match: interpreted === intended.units,
+    difference: delta < 0n ? -delta : delta,
+    match: delta === 0n,
   }
 }
