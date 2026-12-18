@@ -1,0 +1,157 @@
+import { useState } from 'react'
+import {
+  Check, ChevronDown, CircleAlert, PencilLine, RotateCcw, SlidersHorizontal, Terminal,
+} from 'lucide-react'
+import { example, formatMoney, interpret, type Currency, type Version } from './money'
+
+type Edits = Partial<Record<Version | 'expected', string>>
+type Draft = Record<Currency, Edits>
+
+export function MoneyDemo() {
+  const [version, setVersion] = useState<Version>('2027-01')
+  const [currency, setCurrency] = useState<Currency>('USD')
+  const [workaround, setWorkaround] = useState(true)
+  const [draft, setDraft] = useState<Draft | null>(null)
+
+  function reset() {
+    setVersion('2027-01')
+    setCurrency('USD')
+    setWorkaround(true)
+    setDraft(null)
+  }
+
+  const sample = example(currency, version)
+  const raw = draft?.[currency][version] ?? sample.value.amount
+  const expected = draft?.[currency].expected ?? sample.expected
+  const reading = interpret({ ...sample.value, amount: raw }, expected, workaround)
+
+  function edit(key: keyof Edits, text: string) {
+    if (draft) setDraft({ ...draft, [currency]: { ...draft[currency], [key]: text } })
+  }
+
+  return (
+    <section className="demo" aria-label="Synthetic fixed-amount discount">
+      <div className="controls">
+        <div className="panel-title">
+          <h2><SlidersHorizontal aria-hidden /> Test controls</h2>
+          <button type="button" className="reset" onClick={reset}>
+            <RotateCcw size={16} aria-hidden /> Reset
+          </button>
+        </div>
+        <fieldset>
+          <legend>API version</legend>
+          <div className="choices versions">
+            {(['2027-01', '2027-04'] as const).map(api => (
+              <label key={api}>
+                <input type="radio" name="version" value={api}
+                  checked={version === api} onChange={() => setVersion(api)} />
+                <span>{api}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Currency</legend>
+          <div className="choices currencies">
+            {(['USD', 'JPY'] as const).map(code => (
+              <label key={code}>
+                <input type="radio" name="currency" value={code}
+                  checked={currency === code} onChange={() => setCurrency(code)} />
+                <span><b aria-hidden>{code === 'USD' ? '$' : '¥'}</b> {code}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button type="button" role="switch" aria-checked={workaround} className="workaround"
+          onClick={() => setWorkaround(!workaround)}>
+          Old ×100 workaround
+          <span aria-hidden>{workaround ? 'On' : 'Off'}<i /></span>
+        </button>
+        <button type="button" aria-expanded={!!draft} aria-controls="custom" className="custom-toggle"
+          onClick={() => setDraft(draft ? null : { USD: {}, JPY: {} })}>
+          <PencilLine size={17} aria-hidden /> Custom amounts <ChevronDown size={18} aria-hidden />
+        </button>
+        <div id="custom" hidden={!draft}>
+          {draft && (
+            <>
+              <div className="fields">
+                <AmountField name="raw" label="Raw amount" text={raw}
+                  error={reading.ok ? undefined : reading.errors.raw} onChange={text => edit(version, text)} />
+                <AmountField name="expected" label="Expected amount" text={expected}
+                  error={reading.ok ? undefined : reading.errors.expected} onChange={text => edit('expected', text)} />
+              </div>
+              <p id="format">Enter 0 to 999999999999.999999. Use up to 12 whole digits and 6 decimal places, like 0.125. No signs, leading zeros, spaces or separators.</p>
+              <p>Each API has its own raw amount. Both share the expected amount in {currency}. Close to restore presets.</p>
+            </>
+          )}
+        </div>
+      </div>
+      <Readout result={reading} version={version} workaround={workaround} />
+    </section>
+  )
+}
+
+type FieldProps = {
+  name: string
+  label: string
+  text: string
+  error?: string
+  onChange: (text: string) => void
+}
+
+function AmountField({ name, label, text, error, onChange }: FieldProps) {
+  return (
+    <label>
+      {label}
+      <input type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
+        value={text} onChange={event => onChange(event.target.value)} aria-invalid={!!error}
+        aria-describedby={error ? name + '-error format' : 'format'} />
+      {error && <span className="error" id={name + '-error'}>{error}</span>}
+    </label>
+  )
+}
+
+type ReadoutProps = {
+  result: ReturnType<typeof interpret>
+  version: Version
+  workaround: boolean
+}
+
+function Readout({ result, version, workaround }: ReadoutProps) {
+  const match = result.ok && result.match
+  const status = !result.ok ? 'Check input' : match ? 'Match' : 'Mismatch'
+  return (
+    <div className="readout-area">
+      <div className="receipt" role="status" aria-atomic="true">
+        <div className="panel-title">
+          <h2><Terminal aria-hidden /> Function readout</h2>
+          <span className={match ? 'badge match' : 'badge mismatch'}>
+            {match ? <Check aria-hidden /> : <CircleAlert aria-hidden />} {status}
+          </span>
+        </div>
+        {result.ok ? (
+          <dl>
+            <div><dt>Intended amount</dt><dd>{formatMoney(result.intended, result.currency)}</dd></div>
+            <div><dt>Raw input</dt><dd>{result.raw} {result.currency}</dd></div>
+            <div className="total">
+              <dt>Interpreted amount
+                <small>{result.raw} {workaround ? '× 100' : '× 1'}</small>
+              </dt>
+              <dd className={match ? '' : 'wrong'}>{formatMoney(result.interpreted, result.currency)}</dd>
+            </div>
+          </dl>
+        ) : (
+          <div className="invalid">
+            <strong>Reading paused</strong>
+            {result.errors.raw && <p>Raw amount — {result.errors.raw}</p>}
+            {result.errors.expected && <p>Expected amount — {result.errors.expected}</p>}
+          </div>
+        )}
+        <div className="receipt-footer">
+          <span className="barcode" aria-hidden />
+          <span>Synthetic · {version}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
