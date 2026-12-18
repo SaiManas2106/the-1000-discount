@@ -118,6 +118,7 @@ type ReadoutProps = {
 }
 
 function Readout({ result, version, workaround }: ReadoutProps) {
+  const amount = result.ok ? formatMoney(result.interpreted, result.currency) : ''
   const match = result.ok && result.match
   const status = !result.ok ? 'Check input' : match ? 'Match' : 'Mismatch'
   return (
@@ -137,7 +138,7 @@ function Readout({ result, version, workaround }: ReadoutProps) {
               <dt>Interpreted amount
                 <small>{result.raw} {workaround ? '× 100' : '× 1'}</small>
               </dt>
-              <dd className={match ? '' : 'wrong'}>{formatMoney(result.interpreted, result.currency)}</dd>
+              <dd className={match ? '' : 'wrong'} data-long={amount.length > 12}>{amount}</dd>
             </div>
           </dl>
         ) : (
