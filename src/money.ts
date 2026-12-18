@@ -35,6 +35,7 @@ export function parseDecimal(value: unknown): Decimal {
 }
 
 export function formatMoney(units: bigint, currency: Currency): string {
+  if (units < 0n) throw new RangeError('Money amounts must be non-negative.')
   const whole = (units / scale).toLocaleString('en-US')
   const digits = (units % scale).toString().padStart(6, '0').replace(/0+$/, '')
   const fraction = currency === 'USD' ? digits.padEnd(2, '0') : digits
@@ -53,10 +54,15 @@ type Reading =
       match: boolean
     }
 
-function isFixed(value: unknown): value is { currencyCode: Currency; amount?: unknown } {
+function hasField<K extends string>(value: object, key: K): value is Record<K, unknown> {
+  return Object.hasOwn(value, key)
+}
+
+function isFixed(value: unknown): value is { currencyCode: Currency; amount: unknown } {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-    && '__typename' in value && value.__typename === 'MoneyV2'
-    && 'currencyCode' in value && (value.currencyCode === 'USD' || value.currencyCode === 'JPY')
+    && hasField(value, '__typename') && value.__typename === 'MoneyV2'
+    && hasField(value, 'currencyCode') && (value.currencyCode === 'USD' || value.currencyCode === 'JPY')
+    && hasField(value, 'amount')
 }
 
 // Version selects the fixture upstream. Only the workaround changes a captured value.

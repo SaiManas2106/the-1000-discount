@@ -42,6 +42,28 @@ describe('synthetic fixed amounts across the API upgrade', () => {
 })
 
 describe('custom amounts use millionths of a currency unit', () => {
+  it('checks every supported digit width and the first rejected widths', () => {
+    for (let whole = 1; whole <= 13; whole++) {
+      for (let places = 0; places <= 7; places++) {
+        const raw = '9'.repeat(whole) + (places ? '.' + '9'.repeat(places) : '')
+        const result = interpret(fixed(raw), raw, true)
+        if (whole > 12 || places > 6) {
+          expect(result, raw).toMatchObject({
+            ok: false, errors: { raw: expect.any(String), expected: expect.any(String) },
+          })
+          continue
+        }
+
+        // All nines are one step below the next power of ten (e.g. 99.9 = 100 − 0.1).
+        const units = 10n ** BigInt(whole + 6) - 10n ** BigInt(6 - places)
+        const scaled = 10n ** BigInt(whole + 8) - 10n ** BigInt(8 - places)
+        expect(result, raw).toMatchObject({
+          ok: true, intended: units, interpreted: scaled, difference: scaled - units, match: false,
+        })
+      }
+    }
+  })
+
   it('keeps the typed raw value and compares decimal equivalents exactly', () => {
     expect(interpret(fixed('0.2900'), '29.000000', true)).toEqual({
       ok: true, currency: 'USD', raw: '0.2900', intended: 29_000_000n,
@@ -79,6 +101,22 @@ describe('custom amounts use millionths of a currency unit', () => {
 })
 
 describe('invalid inputs never produce a reading', () => {
+  it.each(['__typename', 'currencyCode', 'amount'])('rejects an inherited %s even for zero', field => {
+    const value = Object.assign(Object.create(fixed('0')), fixed('0'))
+    delete value[field]
+    expect(interpret(value, '0', false)).toMatchObject({ ok: false })
+  })
+
+  it('accepts explicit zero on a record without a prototype', () => {
+    const value = Object.assign(Object.create(null), fixed('0'))
+    expect(interpret(value, '0', false)).toMatchObject({ ok: true, match: true })
+  })
+
+  it('rejects negative amounts passed directly to the formatter', () => {
+    expect(() => formatMoney(-1n, 'USD')).toThrow(RangeError)
+    expect(() => formatMoney(-1_000_000n, 'JPY')).toThrow(RangeError)
+  })
+
   it.each([
     ['missing', undefined], ['null', null], ['empty', ''], ['space', ' '],
     ['surrounding spaces', ' 0 '], ['trailing newline', '1\n'], ['leading zero', '01'],
