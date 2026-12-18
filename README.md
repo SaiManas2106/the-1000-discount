@@ -45,7 +45,16 @@ A check mark means an exact match. Earlier versions divided fixed `DiscountAppli
 
 ### Try a custom fixed amount
 
-Expand **Custom amounts** and enter a raw amount and an expected amount. For example, with the workaround on, `0.2900` matches `29`. Change the expectation to `29.000001` to see an exact mismatch. These are synthetic inputs too.
+Expand **Custom amounts** to type both values or choose a [synthetic USD preset](src/examples/custom.ts). Each button keeps the selected API, selects USD, fills both editable fields and sets the workaround. Custom mismatches show the absolute difference.
+
+| Preset | Raw amount | Expected amount | ×100 | Result |
+| --- | --- | --- | --- | --- |
+| Precision stress test | `999999999999.999998` | `999999999999.999999` | Off | Mismatch by $0.000001 |
+| Trailing zeros | `0.2900` | `29.000000` | On | Exact match at $29.00 |
+| One millionth | `0.000001` | `0` | Off | Mismatch by $0.000001 |
+| Too many decimals | `0.0000001` | `10` | Off | Check input. The seventh decimal place exceeds the limit. |
+
+Try changing the last digit of the stress test’s raw input from 8 to 9. The result switches to **Match**. Press **Reset** to return to the original walkthrough.
 
 - Both fields accept unsigned decimal strings from `0` to `999999999999.999999` inclusive. Use 1–12 ASCII whole digits, then optionally a dot and 1–6 fractional digits. Only zero itself can start the whole part with a zero.
 - Examples of rejected input include blanks, `.5`, `1.`, `01`, `-0`, `+5`, `1,50`, `1e2`, `10%`, whitespace and values beyond either limit. Invalid fields pause the reading. Zero must be explicit.

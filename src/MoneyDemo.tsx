@@ -1,7 +1,8 @@
-import { useState, type ClipboardEvent, type DragEvent } from 'react'
+import { useRef, useState, type ClipboardEvent, type DragEvent, type Ref } from 'react'
 import {
   Check, ChevronDown, CircleAlert, PencilLine, RotateCcw, SlidersHorizontal, Terminal,
 } from 'lucide-react'
+import { customPresets } from './examples/custom'
 import { example, formatMoney, interpret, type Currency, type Version } from './money'
 
 type Edits = Partial<Record<Version | 'expected', string>>
@@ -12,6 +13,7 @@ export function MoneyDemo() {
   const [currency, setCurrency] = useState<Currency>('USD')
   const [workaround, setWorkaround] = useState(true)
   const [draft, setDraft] = useState<Draft | null>(null)
+  const receipt = useRef<HTMLDivElement>(null)
 
   function reset() {
     setVersion('2027-01')
@@ -25,8 +27,23 @@ export function MoneyDemo() {
   const expected = draft?.[currency].expected ?? sample.expected
   const reading = interpret({ ...sample.value, amount: raw }, expected, workaround)
 
-  function edit(key: keyof Edits, text: string) {
-    if (draft) setDraft({ ...draft, [currency]: { ...draft[currency], [key]: text } })
+  function edit(code: Currency, changes: Edits) {
+    if (draft) setDraft({ ...draft, [code]: { ...draft[code], ...changes } })
+  }
+
+  function loadPreset(preset: typeof customPresets[number], button: HTMLButtonElement) {
+    setCurrency('USD')
+    setWorkaround(preset.workaround)
+    edit('USD', { [version]: preset.raw, expected: preset.expected })
+
+    // Reveal the updated receipt, keeping keyboard focus visible on short screens.
+    requestAnimationFrame(() => {
+      if (!receipt.current) return
+      const overflow = receipt.current.getBoundingClientRect().bottom - window.innerHeight + 16
+      const room = button.matches(':focus-visible') ? button.getBoundingClientRect().top - 16 : overflow
+      const distance = Math.min(overflow, room)
+      if (distance > 0) window.scrollBy(0, distance)
+    })
   }
 
   return (
@@ -74,19 +91,31 @@ export function MoneyDemo() {
         <div id="custom" hidden={!draft}>
           {draft && (
             <>
+              <fieldset className="presets">
+                <legend>Synthetic USD presets</legend>
+                <div>
+                  {customPresets.map(preset => (
+                    <button key={preset.label} type="button" onClick={event => loadPreset(preset, event.currentTarget)}
+                      aria-current={currency === 'USD' && raw === preset.raw &&
+                        expected === preset.expected && workaround === preset.workaround}>
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <div className="fields">
                 <AmountField name="raw" label="Raw amount" text={raw}
-                  error={reading.ok ? undefined : reading.errors.raw} onChange={text => edit(version, text)} />
+                  error={reading.ok ? undefined : reading.errors.raw} onChange={text => edit(currency, { [version]: text })} />
                 <AmountField name="expected" label="Expected amount" text={expected}
-                  error={reading.ok ? undefined : reading.errors.expected} onChange={text => edit('expected', text)} />
+                  error={reading.ok ? undefined : reading.errors.expected} onChange={text => edit(currency, { expected: text })} />
               </div>
-              <p id="format">Enter 0 to 999999999999.999999. Use up to 12 whole digits and 6 decimal places, like 0.125. No signs, leading zeros, spaces or commas.</p>
-              <p>Each API has its own raw amount. Both share the expected amount in {currency}. Close to restore presets.</p>
+              <p id="format">Enter 0 to 999999999999.999999 with up to 6 decimals. Use a dot, no signs, spaces, commas or leading zeros.</p>
+              <p>Presets turn ×100 on or off. Both APIs share the expected {currency} amount but keep separate raw inputs. Close to discard edits.</p>
             </>
           )}
         </div>
       </div>
-      <Readout result={reading} version={version} workaround={workaround} />
+      <Readout ref={receipt} result={reading} version={version} workaround={workaround} custom={!!draft} />
     </section>
   )
 }
@@ -124,18 +153,20 @@ function AmountField({ name, label, text, error, onChange }: FieldProps) {
 }
 
 type ReadoutProps = {
+  ref: Ref<HTMLDivElement>
   result: ReturnType<typeof interpret>
   version: Version
   workaround: boolean
+  custom: boolean
 }
 
-function Readout({ result, version, workaround }: ReadoutProps) {
+function Readout({ ref, result, version, workaround, custom }: ReadoutProps) {
   const amount = result.ok ? formatMoney(result.interpreted, result.currency) : ''
   const match = result.ok && result.match
   const status = !result.ok ? 'Check input' : match ? 'Match' : 'Mismatch'
   return (
     <div className="readout-area">
-      <div className="receipt" role="status" aria-atomic="true">
+      <div ref={ref} className="receipt" role="status" aria-atomic="true">
         <div className="panel-title">
           <h2><Terminal aria-hidden /> Function readout</h2>
           <span className={match ? 'badge match' : 'badge mismatch'}>
@@ -152,6 +183,12 @@ function Readout({ result, version, workaround }: ReadoutProps) {
               </dt>
               <dd className={match ? '' : 'wrong'} data-long={amount.length > 12}>{amount}</dd>
             </div>
+            {custom && !match && (
+              <div className="difference">
+                <dt>Absolute difference</dt>
+                <dd>{formatMoney(result.difference, result.currency)}</dd>
+              </div>
+            )}
           </dl>
         ) : (
           <div className="invalid">
