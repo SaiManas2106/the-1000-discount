@@ -64,7 +64,7 @@ Try changing the last digit of the stress test’s raw input from 8 to 9. The re
 
 ### Compare a migration
 
-Expand **Migration comparison** to enter a raw value for each API and one expected amount. The comparison shares the walkthrough’s currency and values. **Sample** marks an untouched reference input. **Custom** marks a manual edit or a preset. Changing one raw amount leaves the other alone, even if the second one is still a sample. Collapsing the comparison preserves drafts.
+Expand **Migration comparison** to enter a raw value for each API and one expected amount. The comparison shares the walkthrough’s currency and values. Each field shows its own source. **Sample** marks an untouched reference value, **Preset** marks a value loaded by a preset button and **Manual** marks an edit, even if you retype the original digits. Changing one raw amount leaves the other alone. Collapsing the comparison preserves drafts.
 
 Try a synthetic JPY case with old raw `0.1200`, corrected raw `12.000001` and expected `12.00`. The table computes both switch positions for each API regardless of the switch above.
 
@@ -77,7 +77,28 @@ Try a synthetic JPY case with old raw `0.1200`, corrected raw `12.000001` and ex
 
 Only the first reading matches. Change the corrected raw to `12` to see the last row match too. Providing both raw inputs lets the lab detect an unexpected value after an upgrade. It never derives one input from the other.
 
-**Download migration report** saves one synthetic JSON file with the shared currency, expected string and four scenarios. Each includes the API, raw string, workaround, exact reading, absolute difference and verdict. Invalid input in any of the three fields hides the table and blocks that file. The separate receipt can still report a valid active case if only the other API’s input is invalid. All results describe the supplied data and cannot establish that a live Function is safe to upgrade.
+**Download migration report** saves one synthetic JSON file with the shared currency, expected string and four scenarios. Each includes the API, raw string, workaround, exact reading, absolute difference and verdict. Version 2 adds the `pattern` identifier, the on-screen `explanation` and `inputOrigins` for `2027-01`, `2027-04` and `expected`. Each origin records its `source` (`sample`, `manual` or `preset`). Preset values also carry the button name in `preset`. The separate single-reading report stays at version 1.
+
+Invalid input in any of the three fields hides the table and blocks the migration download. The separate receipt can still report a valid active case if only the other API’s input is invalid. All results describe the supplied data and cannot establish that a live Function is safe to upgrade.
+
+#### All 12 migration patterns
+
+Try these synthetic inputs in either USD or JPY. With a positive expectation, each API can match with ×100 on, off or neither. That gives nine combinations. With an expectation of zero, each API matches with both settings or neither. Three of those combinations are new because `no-match` already exists.
+
+| Report pattern | 2027-01 raw | 2027-04 raw | Expected | What matches and what to check |
+| --- | --- | --- | --- | --- |
+| `migrate-together` | 0.1 | 10 | 10 | Old with ×100 on and new with it off. Remove ×100 as you upgrade. |
+| `partial-changes-only` | 10 | 0.1 | 10 | Old with ×100 off and new with it on. Check for swapped inputs. |
+| `both-on` | 0.1 | 0.1 | 10 | Both versions need ×100. Verify the new raw input. |
+| `both-off` | 10 | 10 | 10 | Both versions match with ×100 off. Check whether the old input was already corrected. |
+| `before-only` | 0.1 | 3.14 | 10 | Only old with ×100 on. Verify the new input against the expectation. |
+| `upgrade-only` | 3.14 | 0.1 | 10 | Only new with ×100 on. Check the versions and expectation. |
+| `remove-only` | 10 | 3.14 | 10 | Only old with ×100 off. Verify both raw inputs. |
+| `complete-only` | 3.14 | 10 | 10 | Only new with ×100 off. Check why the old version never matched. |
+| `no-match` | 3.14 | 3.14 | 10 | Neither version matches. Check all three inputs. |
+| `all-zero` | 0 | 0.00 | 0 | All four readings match. Try a nonzero amount to distinguish the settings. |
+| `old-zero-only` | 0 | 1 | 0 | Only old matches with either setting. Check the nonzero new input. |
+| `new-zero-only` | 1 | 0 | 0 | Only new matches with either setting. Check the nonzero old input. |
 
 ### Save and reproduce a reading
 
@@ -95,6 +116,7 @@ Select **Download regression report** below the receipt to save the current synt
 - [Independent numerical tests](src/numerical.test.ts) shift decimal digits and group them manually to predict results without calling the production parser, multiplier or formatter for expected values. The deterministic sweep covers 512 raw strings × two currencies × two switch states × two expectations, or 4,096 valid readings. A further 2,048 checks insert forbidden characters in either field. These are cases inside five Vitest tests, with no external service, random seed or extra command.
 - [Interaction tests](src/MoneyDemo.test.tsx) use Testing Library and jsdom in Node to operate the React controls. They check the walkthrough, Reset, presets, separate drafts, pasted line breaks, allocation amounts and sums by API row, and a fractional JPY export replayed after Reset. Real browser layout and file downloads are checked separately.
 - [Migration tests](src/migration.test.ts) check both error directions, exact exports, large products and invalid inputs. [Comparison controls](src/MigrationComparison.test.tsx) cover the displayed rows, keyboard access, shared edits, per-currency drafts, report recovery and cases where zero or all four readings match.
+- [Explanation tests](src/migrationAdvice.test.ts) check all 12 patterns in USD and JPY, their four verdicts, the exported advice and its independence from row order. They also check a zero expectation with no matches. [Origin tests](src/inputOrigins.test.tsx) verify per-field sources across retyping, presets, currency changes and Reset.
 - [Allocation tests](src/allocations.test.ts) assert the lists, identities and sums in both versions. [Rendering tests](src/page.test.tsx) use React’s server renderer in Node to check the initial receipt and decode both JSON download links.
 
 ### Synthetic allocations
