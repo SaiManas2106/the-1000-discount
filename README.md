@@ -106,6 +106,8 @@ Try these synthetic inputs in either USD or JPY. With a positive expectation, ea
 
 [This working example](src/examples/replayMigration.test.ts) imports the [default USD migration download](src/examples/synthetic-migration-USD.json). It runs as part of `npm test`. A separate interface test checks the saved file against a fresh export.
 
+The standalone example requires exactly one row for each combination of API version and ×100 setting, with the corresponding scenario name. Rows can appear in any order. A missing row, duplicate row or mislabeled combination fails the suite even if every supplied amount is correct.
+
 1. Select **Reset → Migration comparison → Download migration report**. The four rows contain the raw inputs and expected results for both readers.
 2. Read the example or copy it and the JSON into an existing Vitest project. The example uses only Vitest and the file. The legacy reader applies ×100. It reads $10 before the upgrade and $1,000 after it. The corrected reader reads $10 after the upgrade and $0.10 if used too early.
 3. Replace the sample readers with adapters to your own discount logic. Each takes the raw decimal string and returns an integer count of millionths as a `bigint`. Each test checks the exact reading, verdict and gap. The stale case passes the test when it reproduces the $990 discrepancy.

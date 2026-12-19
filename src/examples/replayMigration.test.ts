@@ -13,6 +13,19 @@ function millionths(decimal: string) {
 const legacyReader = (raw: string) => millionths(raw) * 100n
 const correctedReader = (raw: string) => millionths(raw)
 
+it('requires each named API and workaround combination exactly once', () => {
+  // A replay of only the supplied rows would silently skip a missing case.
+  const required = [
+    ['Before upgrade', '2027-01', true],
+    ['Upgrade API only', '2027-04', true],
+    ['Remove ×100 only', '2027-01', false],
+    ['Complete migration', '2027-04', false],
+  ] as const
+  const actual = report.scenarios.map(row => [row.scenario, row.apiVersion, row.workaroundX100])
+  expect(actual).toHaveLength(required.length)
+  for (const scenario of required) expect(actual).toContainEqual(scenario)
+})
+
 it.each(report.scenarios)(`$scenario ($apiVersion) reads $interpretedAmount ${report.currency}`, row => {
   const read = row.workaroundX100 ? legacyReader : correctedReader
   const actual = read(row.rawAmount)
