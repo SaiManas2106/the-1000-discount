@@ -154,6 +154,18 @@ The page displays and downloads two small, simplified examples of `CartLine.disc
 
 Vite bundles the React and TypeScript page, fonts, artwork, JSON and third-party notices into one HTML file. The built lab makes no runtime network requests. Following a documentation link opens Shopify’s external site.
 
-## Codex use
+## Project development and AI assistance
 
-The solo entrant supplied the problem, cases, requirements and official sources. OpenAI Codex wrote the implementation, original SVG artwork, tests, synthetic fixtures and documentation, created local commits and ran the checks. The project began in a fresh repository during the contest window. No code was taken from the entrant’s older projects. Third-party dependencies include React, Vite, Vitest, Testing Library, jsdom, Lucide and the packaged fonts.
+I selected Shopify’s 2027-04 discount correction as the problem for my Precision entry and defined the project’s scope, functional requirements, expected results and acceptance criteria.
+
+My aim was to create a practical regression lab that developers could use to understand the migration risk, reproduce incorrect calculations and verify expected behaviour independently.
+
+I established the requirements for exact decimal arithmetic, currency-specific examples, invalid-input handling, offline operation and reproducible testing. Throughout development, I directed multiple rounds of evaluation and prioritized improvements based on the championship’s judging criteria.
+
+These decisions shaped the migration comparison, precision stress tests, downloadable regression reports, independent numerical verification and deliberate fault-detection exercises.
+
+I used OpenAI Codex extensively as an AI development tool. Codex generated the implementation, automated tests, synthetic fixtures, original SVG artwork and documentation. It also suggested technical improvements, reviewed the implementation, created local commits and executed verification checks.
+
+The project was developed from a fresh repository during the competition window. No code was reused from my previous projects.
+
+Third-party dependencies include React, Vite, Vitest, Testing Library, jsdom, Lucide and the packaged fonts.
