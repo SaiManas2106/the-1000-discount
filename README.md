@@ -6,6 +6,8 @@ A Shopify Function that used to multiply a raw `0.1` by 100 to read $10 will rea
 
 **Every example is synthetic.** The amounts represent internal Function readings. No customer is charged. The lab uses no store, account, backend or customer data.
 
+**[Open the live lab](https://the-1000-discount.samq2106.chatgpt.site/)** · [Download the offline ZIP](https://github.com/SaiManas2106/the-1000-discount/releases/latest/download/the-1000-discount-build.zip) and extract it, then open `index.html`.
+
 ## Run from a clean checkout
 
 Use a current Node.js 24 LTS release (24.15.0 or later in the 24 series) with its bundled npm. Open the repository folder in Windows Command Prompt, PowerShell or a terminal. Install the locked dependencies once, then run the entire suite.
@@ -31,6 +33,13 @@ Run `npm run dev` and open the local URL Vite prints. Stop the server with Ctrl+
 Tab between controls, use the arrow keys in a radio group and press Space to toggle the workaround. **Reset** restores all defaults and clears edits.
 
 **See both mistakes together.** Select **Reset**, expand **Migration comparison** below the receipt and choose **Download migration report**. The four rows show the two correct $10 readings alongside the $990.00 overstatement and $9.90 understatement.
+
+## Check an upgrade in your own project
+
+1. Define a synthetic fixed discount and its expected amount in advance. Capture the raw `DiscountApplication.value` money amount for the same test cart on each API independently. Keep the currency and test conditions fixed.
+2. In **Migration comparison**, enter the two raw strings and your expectation. Compare **Before upgrade** with **Complete migration**. Investigate any mismatch before changing the workaround. The middle rows show what each change does on its own.
+3. **Download migration report** and [replay the four cases in Vitest](#use-a-download-in-your-own-vitest-suite). Connect the readers to your code. A passing replay can reproduce a known mismatch. Also require the corrected reader to match your independent expectation before shipping.
+4. Verify the upgraded Function with your own input query and [Shopify’s testing tools](https://shopify.dev/docs/apps/build/functions/test-debug-functions). The lab cannot check a live Function.
 
 ## Synthetic reference results
 
@@ -68,7 +77,16 @@ The comparison appears only when the two methods disagree on a valid reading. It
 
 Expand **Migration comparison** to enter a raw value for each API and one expected amount. The comparison shares the walkthrough’s currency and values. Each field shows its own source. **Sample** marks an untouched reference value, **Preset** marks a value loaded by a preset button and **Manual** marks an edit, even if you retype the original digits. Changing one raw amount leaves the other alone. Collapsing the comparison preserves drafts.
 
-Try a synthetic JPY case with old raw `0.1200`, corrected raw `12.000001` and expected `12.00`. The table computes both switch positions for each API regardless of the switch above.
+Try a [one-click case](src/examples/migrations.ts) in USD or JPY. Each button replaces the three amounts for the selected currency and leaves the API and workaround controls alone. The table computes all four combinations.
+
+| Synthetic case | 2027-01 raw | 2027-04 raw | Expected | What to look for |
+| --- | --- | --- | --- | --- |
+| Successful migration | `0.1200` | `12.00` | `12.00` | The first and last rows match. |
+| Unexpected input | `0.1200` | `0.1200` | `12.00` | The new capture still needs ×100. Verify its source. |
+| Reversed inputs | `12.00` | `0.1200` | `12.00` | Only the two partial changes match. Check the version labels. |
+| Hidden precision gap | `0.1200` | `12.000001` | `12.00` | Rounding to two places would conceal the error. |
+
+Select **JPY** and **Hidden precision gap** to reproduce these readings.
 
 | Scenario | API | ×100 | Internal reading | Absolute difference |
 | --- | --- | --- | --- | --- |
