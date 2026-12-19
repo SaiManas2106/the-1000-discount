@@ -28,7 +28,8 @@ function App() {
           <div>
             <p className="eyebrow">Shopify Functions <span>/</span> Regression lab</p>
             <h1>The <span>$1,000</span> Discount</h1>
-            <p className="walkthrough">Switch to API <strong>2027-04</strong>, then turn off the old <strong>×100 workaround</strong>.</p>
+            <p className="intro-summary">After an API upgrade, a Shopify Function can read a $10 discount as $1,000.</p>
+            <p className="walkthrough">Switch to <strong>2027-04</strong>, then turn off <strong>×100</strong>.</p>
           </div>
           <img className="art" src={artwork} alt="" />
         </div>
