@@ -2,15 +2,21 @@ import { describe, expect, it } from 'vitest'
 import { compareMigration, type Amounts } from './migration'
 import { migrationReport } from './report'
 
+const original = { source: 'sample' } as const
+const manual = { source: 'manual' } as const
+const supplied = { '2027-01': manual, '2027-04': manual, expected: manual }
 const sample: Amounts = { '2027-01': '0.1', '2027-04': '10.0', expected: '10.00' }
 
 describe('synthetic migration comparison', () => {
   it('pins the two independent changes, both failure directions and their exact gaps', () => {
     const result = compareMigration('USD', sample)
     if (!result.ok) throw new Error('Expected all four readings')
-    expect(migrationReport(result)).toEqual({
-      schemaVersion: 1, synthetic: true, description: expect.stringContaining('No customer is charged'),
-      currency: 'USD', expectedAmount: '10.00',
+    const origins = { '2027-01': original, '2027-04': original, expected: original }
+    expect(migrationReport(result, origins)).toEqual({
+      schemaVersion: 2, synthetic: true, description: expect.stringContaining('No customer is charged'),
+      currency: 'USD', expectedAmount: '10.00', inputOrigins: origins,
+      pattern: 'migrate-together',
+      explanation: 'Both changes must happen together to keep this amount correct. Remove ×100 when moving to 2027-04.',
       scenarios: [
         { scenario: 'Before upgrade', apiVersion: '2027-01', workaroundX100: true,
           rawAmount: '0.1', interpretedAmount: '10.00', absoluteDifference: '0.00', match: true },
@@ -27,7 +33,7 @@ describe('synthetic migration comparison', () => {
   it('uses the supplied JPY inputs even when the upgraded reading is one millionth low', () => {
     const result = compareMigration('JPY', { '2027-01': '0.1200', '2027-04': '11.999999', expected: '12.00' })
     if (!result.ok) throw new Error('Expected valid JPY inputs')
-    const report = migrationReport(result)
+    const report = migrationReport(result, supplied)
     expect(report.expectedAmount).toBe('12.00')
     expect(report.scenarios.map(row => [row.rawAmount, row.interpretedAmount, row.absoluteDifference, row.match]))
       .toEqual([
@@ -43,7 +49,7 @@ describe('synthetic migration comparison', () => {
       '2027-01': '0', '2027-04': '999999999999.999999', expected: '999999999999.999998',
     })
     if (!result.ok) throw new Error('Expected valid boundary inputs')
-    const rows = migrationReport(result).scenarios
+    const rows = migrationReport(result, supplied).scenarios
     expect(rows[1]).toMatchObject({ interpretedAmount: '99999999999999.9999', absoluteDifference: '98999999999999.999902' })
     expect(rows[3]).toMatchObject({ absoluteDifference: '0.000001', match: false })
   })

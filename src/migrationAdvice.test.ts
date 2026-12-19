@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compareMigration } from './migration'
 import { explainMigration } from './migrationAdvice'
+import { migrationReport } from './report'
 
 // In order: before upgrade, API change only, workaround removal only, both changes.
 // For positive 10, each API can match with ×100 on, off or neither (3 × 3).
@@ -27,6 +28,11 @@ describe.each(['USD', 'JPY'] as const)('%s migration explanations', currency => 
     expect(result.rows.map(row => row.reading.match)).toEqual(matches)
     expect(result.pattern).toBe(pattern)
     expect(result.explanation).toMatch(wording)
+    const manual = { source: 'manual' } as const
+    const report = migrationReport(result, { '2027-01': manual, '2027-04': manual, expected: manual })
+    expect(report.pattern).toBe(pattern)
+    expect(report.explanation).toBe(result.explanation)
+    expect(report.scenarios.map(row => row.match)).toEqual(matches)
     // Rotate all the rows so no scenario is still at its original index.
     const rotated = result.rows.slice(1).concat(result.rows.slice(0, 1))
     expect(explainMigration(rotated)).toEqual({ pattern, explanation: result.explanation })

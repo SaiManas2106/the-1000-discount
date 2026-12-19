@@ -5,12 +5,13 @@ import {
 import { AmountField } from './AmountField'
 import { MigrationComparison } from './MigrationComparison'
 import { ReportDownload } from './ReportDownload'
-import type { Amounts } from './migration'
+import type { Amounts, InputOrigin, InputOrigins } from './migration'
 import { customPresets } from './examples/custom'
 import { example, formatMoney, interpret, type Currency, type Reading, type Version } from './money'
 import { regressionReport } from './report'
 
-type Edits = Partial<Amounts>
+type Edits = Partial<Record<keyof Amounts, { text: string; origin: InputOrigin }>>
+const sampleOrigin = { source: 'sample' } as const
 type Draft = Record<Currency, Edits>
 
 export function MoneyDemo() {
@@ -34,22 +35,33 @@ export function MoneyDemo() {
   const sample = example(currency, version)
   const edits = draft[currency]
   const amounts: Amounts = {
-    '2027-01': edits['2027-01'] ?? example(currency, '2027-01').value.amount,
-    '2027-04': edits['2027-04'] ?? example(currency, '2027-04').value.amount,
-    expected: edits.expected ?? sample.expected,
+    '2027-01': edits['2027-01']?.text ?? example(currency, '2027-01').value.amount,
+    '2027-04': edits['2027-04']?.text ?? example(currency, '2027-04').value.amount,
+    expected: edits.expected?.text ?? sample.expected,
+  }
+  const origins: InputOrigins = {
+    '2027-01': edits['2027-01']?.origin ?? sampleOrigin,
+    '2027-04': edits['2027-04']?.origin ?? sampleOrigin,
+    expected: edits.expected?.origin ?? sampleOrigin,
   }
   const raw = amounts[version]
   const expected = amounts.expected
   const reading = interpret({ ...sample.value, amount: raw }, expected, workaround)
 
-  function edit(code: Currency, changes: Edits) {
-    setDraft(previous => ({ ...previous, [code]: { ...previous[code], ...changes } }))
+  function edit(code: Currency, changes: Partial<Amounts>, origin: InputOrigin = { source: 'manual' }) {
+    // A retyped sample still came from the editor. Record its origin with its value.
+    const updates: Edits = {}
+    for (const key of ['2027-01', '2027-04', 'expected'] as const) {
+      const text = changes[key]
+      if (text !== undefined) updates[key] = { text, origin }
+    }
+    setDraft(previous => ({ ...previous, [code]: { ...previous[code], ...updates } }))
   }
 
   function loadPreset(preset: typeof customPresets[number], button: HTMLButtonElement) {
     setCurrency('USD')
     setWorkaround(preset.workaround)
-    edit('USD', { [version]: preset.raw, expected: preset.expected })
+    edit('USD', { [version]: preset.raw, expected: preset.expected }, { source: 'preset', preset: preset.label })
 
     // Reveal the receipt and its download, keeping keyboard focus visible on short screens.
     requestAnimationFrame(() => {
@@ -141,7 +153,7 @@ export function MoneyDemo() {
         <span><strong>All examples are synthetic.</strong> Amounts show what the Function reads internally. No customer is charged.</span>
       </p>
       <MigrationComparison open={comparisonOpen} onToggle={() => setComparisonOpen(!comparisonOpen)}
-        currency={currency} onCurrency={setCurrency} amounts={amounts} edits={edits}
+        currency={currency} onCurrency={setCurrency} amounts={amounts} origins={origins}
         onEdit={changes => edit(currency, changes)} />
     </>
   )

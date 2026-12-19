@@ -2,6 +2,8 @@ import { explainMigration } from './migrationAdvice'
 import { interpret, type Currency, type Reading, type Version } from './money'
 
 export type Amounts = Record<Version | 'expected', string>
+export type InputOrigin = { source: 'sample' | 'manual' } | { source: 'preset'; preset: string }
+export type InputOrigins = Record<keyof Amounts, InputOrigin>
 
 const scenarios = [
   ['Before upgrade', '2027-01', true],

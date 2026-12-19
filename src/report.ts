@@ -1,4 +1,4 @@
-import type { Comparison } from './migration'
+import type { Comparison, InputOrigins } from './migration'
 import { formatDecimal, type Reading, type Version } from './money'
 
 type ValidReading = Extract<Reading, { ok: true }>
@@ -26,13 +26,16 @@ export function regressionReport(version: Version, reading: ValidReading) {
   }
 }
 
-export function migrationReport(comparison: Extract<Comparison, { ok: true }>) {
+export function migrationReport(comparison: Extract<Comparison, { ok: true }>, inputOrigins: InputOrigins) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     synthetic: true,
     description: 'Fixed discount migration comparison. Internal Function readings only. No customer is charged.',
     currency: comparison.currency,
     expectedAmount: comparison.expected,
+    inputOrigins,
+    pattern: comparison.pattern,
+    explanation: comparison.explanation,
     scenarios: comparison.rows.map(({ scenario, apiVersion, reading }) => ({
       scenario, apiVersion, ...readingFields(reading),
     })),

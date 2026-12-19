@@ -1,7 +1,7 @@
 import { Check, ChevronDown, CircleAlert, GitCompareArrows } from 'lucide-react'
 import { AmountField } from './AmountField'
 import { ReportDownload } from './ReportDownload'
-import { compareMigration, type Amounts, type Comparison } from './migration'
+import { compareMigration, type Amounts, type Comparison, type InputOrigins } from './migration'
 import { formatMoney, type Currency } from './money'
 import { migrationReport } from './report'
 import './migration.css'
@@ -12,7 +12,7 @@ type Props = {
   currency: Currency
   onCurrency: (currency: Currency) => void
   amounts: Amounts
-  edits: Partial<Amounts>
+  origins: InputOrigins
   onEdit: (changes: Partial<Amounts>) => void
 }
 
@@ -41,13 +41,15 @@ export function MigrationComparison({ open, onToggle, ...inputs }: Props) {
   )
 }
 
+const originLabels = { sample: 'Sample', manual: 'Manual', preset: 'Preset' }
+
 const fields = [
   ['2027-01', '2027-01 raw input'],
   ['2027-04', '2027-04 raw input'],
   ['expected', 'Expected amount'],
 ] as const
 
-function ComparisonBody({ currency, onCurrency, amounts, edits, onEdit }: Omit<Props, 'open' | 'onToggle'>) {
+function ComparisonBody({ currency, onCurrency, amounts, origins, onEdit }: Omit<Props, 'open' | 'onToggle'>) {
   const result = compareMigration(currency, amounts)
   return (
     <>
@@ -63,7 +65,7 @@ function ComparisonBody({ currency, onCurrency, amounts, edits, onEdit }: Omit<P
         </div>
         {fields.map(([key, label]) => (
           <AmountField key={key} name={'migration-' + key} label={label} text={amounts[key]}
-            hintId="migration-format" origin={edits[key] === undefined ? 'Sample' : 'Custom'}
+            hintId="migration-format" origin={originLabels[origins[key].source]}
             error={result.ok ? undefined : result.errors[key]} onChange={text => onEdit({ [key]: text })} />
         ))}
       </div>
@@ -74,7 +76,7 @@ function ComparisonBody({ currency, onCurrency, amounts, edits, onEdit }: Omit<P
           {result.ok ? result.explanation : 'Comparison paused. Correct the marked inputs to compare all four scenarios.'}
         </p>
         <ReportDownload label="Download migration report" filename={`synthetic-migration-${currency}.json`}
-          report={result.ok ? migrationReport(result) : null} />
+          report={result.ok ? migrationReport(result, origins) : null} />
       </div>
     </>
   )

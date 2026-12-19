@@ -25,6 +25,7 @@ function download() {
   expect(link.href.startsWith(prefix)).toBe(true)
   const data = JSON.parse(decodeURIComponent(link.href.slice(prefix.length)))
   expect(link.download).toBe(`synthetic-migration-${data.currency}.json`)
+  expect(panel().queryByText(data.explanation)).not.toBeNull()
   return data
 }
 
@@ -106,7 +107,10 @@ it('only offers a complete download and recovers after an invalid field or multi
   const user = userEvent.setup()
   openComparison()
   const original = download()
-  for (const name of ['2027-01 raw input', '2027-04 raw input', 'Expected amount']) {
+  const origins = { ...original.inputOrigins }
+  for (const [name, key] of [
+    ['2027-01 raw input', '2027-01'], ['2027-04 raw input', '2027-04'], ['Expected amount', 'expected'],
+  ] as const) {
     const field = input(name)
     const previous = field.value
     await user.clear(field)
@@ -117,7 +121,8 @@ it('only offers a complete download and recovers after an invalid field or multi
     expect(panel().queryByRole('link')).toBeNull()
     expect(panel().getByRole<HTMLButtonElement>('button', { name: /Download migration report/ }).disabled).toBe(true)
     change(name, previous)
-    expect(download()).toEqual(original)
+    origins[key] = { source: 'manual' }
+    expect(download()).toEqual({ ...original, inputOrigins: origins })
   }
 })
 
