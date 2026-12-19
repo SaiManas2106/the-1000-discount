@@ -1,17 +1,37 @@
 import { expect, it } from 'vitest'
 import report from './synthetic-migration-USD.json'
 
-// This example needs only Vitest and the downloaded file. A calculated
-// amount can have two more whole digits than the input after scaling.
-function millionths(decimal: string) {
+// RegExp.exec would silently turn a JSON number or a single-item array into text.
+// Only computed amounts can have two extra whole digits after scaling.
+function millionths(decimal: unknown, kind: 'input' | 'result' = 'input') {
+  if (typeof decimal !== 'string') throw new Error('Expected a decimal string')
   const parts = /^(0|[1-9][0-9]{0,13})(?:\.([0-9]{1,6}))?$/.exec(decimal)
-  if (!parts) throw new Error(`Invalid report amount ${decimal}`)
+  if (!parts?.[1] || (kind === 'input' && parts[1].length > 12)) throw new Error('Invalid report amount')
   return BigInt(parts[1] + (parts[2] ?? '').padEnd(6, '0'))
+}
+
+// Changing the workaround must leave the captured input, including trailing zeros, intact.
+function checkRawInputs(rows: { apiVersion: string; rawAmount: string }[]) {
+  const inputs = new Map<string, string>()
+  for (const { apiVersion, rawAmount } of rows) {
+    millionths(rawAmount)
+    if (inputs.has(apiVersion) && inputs.get(apiVersion) !== rawAmount) {
+      throw new Error(`Inconsistent raw amount for ${apiVersion}`)
+    }
+    inputs.set(apiVersion, rawAmount)
+  }
 }
 
 // Replace these two sample readers with adapters to your own discount logic.
 const legacyReader = (raw: string) => millionths(raw) * 100n
 const correctedReader = (raw: string) => millionths(raw)
+
+it('replays a synthetic v2 report with one captured input per API', () => {
+  expect(report.schemaVersion).toBe(2)
+  expect(report.synthetic).toBe(true)
+  expect(['USD', 'JPY']).toContain(report.currency)
+  checkRawInputs(report.scenarios)
+})
 
 it('requires each named API and workaround combination exactly once', () => {
   // A replay of only the supplied rows would silently skip a missing case.
@@ -33,7 +53,28 @@ it.each(report.scenarios)(`$scenario ($apiVersion) reads $interpretedAmount ${re
   const gap = actual >= expected ? actual - expected : expected - actual
 
   // An intentional mismatch, such as the stale multiplier, must reproduce the exact error.
-  expect(actual).toBe(millionths(row.interpretedAmount))
+  expect(actual).toBe(millionths(row.interpretedAmount, 'result'))
   expect(actual === expected).toBe(row.match)
-  expect(gap).toBe(millionths(row.absoluteDifference))
+  expect(gap).toBe(millionths(row.absoluteDifference, 'result'))
+})
+
+it('rejects non-string money before any conversion', () => {
+  for (const value of [0, 0.1, ['0.1'], null, undefined, true, {}]) {
+    expect(() => millionths(value)).toThrow('Expected a decimal string')
+    expect(() => millionths(value, 'result')).toThrow('Expected a decimal string')
+  }
+})
+
+it('limits inputs to 12 whole digits while allowing exact 14-digit products', () => {
+  expect(millionths('999999999999.999999') * 100n).toBe(millionths('99999999999999.9999', 'result'))
+  expect(() => millionths('1000000000000')).toThrow('Invalid report amount')
+  for (const value of ['100000000000000', '0.0000001', '00', '1e2', '1\n', '']) {
+    expect(() => millionths(value, 'result')).toThrow('Invalid report amount')
+  }
+})
+
+it.each(['2027-01', '2027-04'])('rejects conflicting captures for %s in either order', apiVersion => {
+  const rows = ['0.1', '0.2'].map(rawAmount => ({ apiVersion, rawAmount }))
+  expect(() => checkRawInputs(rows)).toThrow(`Inconsistent raw amount for ${apiVersion}`)
+  expect(() => checkRawInputs(rows.reverse())).toThrow(`Inconsistent raw amount for ${apiVersion}`)
 })
