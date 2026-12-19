@@ -108,6 +108,8 @@ Try these synthetic inputs in either USD or JPY. With a positive expectation, ea
 
 The standalone example requires exactly one row for each combination of API version and ×100 setting, with the corresponding scenario name. Rows can appear in any order. A missing row, duplicate row or mislabeled combination fails the suite even if every supplied amount is correct.
 
+The replay checks synthetic version 2 reports in USD or JPY. Both rows for one API must use the same raw string, including trailing zeros. Money fields must be decimal strings. Inputs allow up to 12 whole digits and computed amounts allow up to 14 after scaling. The replay checks the readings, gaps and verdicts. It does not validate the prose explanation or input origin labels.
+
 1. Select **Reset → Migration comparison → Download migration report**. The four rows contain the raw inputs and expected results for both readers.
 2. Read the example or copy it and the JSON into an existing Vitest project. The example uses only Vitest and the file. The legacy reader applies ×100. It reads $10 before the upgrade and $1,000 after it. The corrected reader reads $10 after the upgrade and $0.10 if used too early.
 3. Replace the sample readers with adapters to your own discount logic. Each takes the raw decimal string and returns an integer count of millionths as a `bigint`. Each test checks the exact reading, verdict and gap. The stale case passes the test when it reproduces the $990 discrepancy.
@@ -132,6 +134,7 @@ Select **Download regression report** below the receipt to save the current synt
 - [Migration tests](src/migration.test.ts) check both error directions, exact exports, large products and invalid inputs. [Comparison controls](src/MigrationComparison.test.tsx) cover the displayed rows, keyboard access, shared edits, per-currency drafts, report recovery and cases where zero or all four readings match.
 - [Explanation tests](src/migrationAdvice.test.ts) check all 12 patterns in USD and JPY, their four verdicts, the exported advice and its independence from row order. They also check a zero expectation with no matches. [Origin tests](src/inputOrigins.test.tsx) verify per-field sources across retyping, presets, currency changes and Reset.
 - [Allocation tests](src/allocations.test.ts) assert the lists, identities and sums in both versions. [Rendering tests](src/page.test.tsx) use React’s server renderer in Node to check the initial receipt and decode both JSON download links.
+- The [offline build test](src/build.test.ts) builds the single HTML file in memory and checks its first 1,024 bytes for the UTF-8 declaration. It also checks the inline application and the six bundled license notices. No previous build is required.
 
 ### Synthetic allocations
 
