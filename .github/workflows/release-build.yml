@@ -1,0 +1,47 @@
+name: Verify and attach an offline build
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_sha256:
+        description: SHA-256 of the locally verified ZIP
+        required: true
+        type: string
+
+jobs:
+  attach:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'precision-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Reproduce the ZIP and compare it with the local build
+        env:
+          TZ: UTC
+          EXPECTED: ${{ inputs.zip_sha256 }}
+        run: |
+          # Use the last source change for the file timestamp, independent of checkout time.
+          stamp=$(git log -1 --format=%ct -- index.html src vite.config.ts package.json package-lock.json)
+          touch -d "@$stamp" dist/index.html
+          chmod 644 dist/index.html
+          zip -X -9 -j the-1000-discount-build.zip dist/index.html
+          sha256sum the-1000-discount-build.zip
+          test "$(sha256sum the-1000-discount-build.zip | cut -d ' ' -f1)" = "$EXPECTED"
+      - name: Attach to the existing draft without replacing any asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" = true
+          gh release upload "$GITHUB_REF_NAME" the-1000-discount-build.zip
