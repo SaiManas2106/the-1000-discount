@@ -71,7 +71,7 @@ function ComparisonBody({ currency, onCurrency, amounts, edits, onEdit }: Omit<P
       {result.ok && <Results comparison={result} />}
       <div className="migration-footer">
         <p aria-live="polite" aria-atomic="true" className={result.ok ? '' : 'paused'}>
-          {result.ok ? conclusion(result) : 'Comparison paused. Correct the marked inputs to compare all four scenarios.'}
+          {result.ok ? result.explanation : 'Comparison paused. Correct the marked inputs to compare all four scenarios.'}
         </p>
         <ReportDownload label="Download migration report" filename={`synthetic-migration-${currency}.json`}
           report={result.ok ? migrationReport(result) : null} />
@@ -81,17 +81,6 @@ function ComparisonBody({ currency, onCurrency, amounts, edits, onEdit }: Omit<P
 }
 
 type ValidComparison = Extract<Comparison, { ok: true }>
-
-function conclusion({ rows }: ValidComparison) {
-  const matches = rows.filter(row => row.reading.match)
-  if (matches.length === 4) return 'All four scenarios match. Zero gives the same reading with ×100 on or off.'
-  if (matches.length === 0) return 'No scenario matches. Check both raw inputs and the expected amount.'
-  if (matches.length === 1) return `Only the “${matches[0]?.scenario}” scenario matches.`
-  if (matches.length === 2 && rows[0]?.reading.match && rows[3]?.reading.match) {
-    return 'Both changes must happen together to keep this amount correct.'
-  }
-  return `${matches.length} of 4 scenarios match the expected amount.`
-}
 
 function Results({ comparison }: { comparison: ValidComparison }) {
   const { currency, rows } = comparison

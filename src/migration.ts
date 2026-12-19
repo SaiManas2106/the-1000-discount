@@ -1,3 +1,4 @@
+import { explainMigration } from './migrationAdvice'
 import { interpret, type Currency, type Reading, type Version } from './money'
 
 export type Amounts = Record<Version | 'expected', string>
@@ -16,7 +17,7 @@ type Row = {
 }
 
 export type Comparison =
-  | { ok: true; currency: Currency; expected: string; rows: Row[] }
+  | ({ ok: true; currency: Currency; expected: string; rows: Row[] } & ReturnType<typeof explainMigration>)
   | { ok: false; errors: Partial<Record<keyof Amounts, string>> }
 
 // Keep the two captured inputs independent. Inferring one from the other would
@@ -35,5 +36,5 @@ export function compareMigration(currency: Currency, amounts: Amounts): Comparis
     }
   }
   if (rows.length !== scenarios.length) return { ok: false, errors }
-  return { ok: true, currency, expected: amounts.expected, rows }
+  return { ok: true, currency, expected: amounts.expected, rows, ...explainMigration(rows) }
 }
