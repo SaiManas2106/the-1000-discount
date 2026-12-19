@@ -22,7 +22,13 @@ export default defineConfig({
         const notices = bundledPackages.map(name =>
           name + '\n' + readFileSync(`node_modules/${name}/LICENSE`, 'utf8'),
         )
-        return [{ tag: 'script', attrs: { type: 'text/plain', id: 'licenses' }, children: notices.join('\n') }]
+        // Keep the charset declaration within the first 1,024 bytes for offline use.
+        return [{
+          tag: 'script',
+          injectTo: 'body',
+          attrs: { type: 'text/plain', id: 'licenses' },
+          children: notices.join('\n'),
+        }]
       },
     },
   ],
