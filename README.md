@@ -60,7 +60,7 @@ Try changing the last digit of the stress test’s raw input from 8 to 9. The re
 
 - Both fields accept unsigned decimal strings from `0` to `999999999999.999999` inclusive. Use 1–12 ASCII whole digits, then optionally a dot and 1–6 fractional digits. Only zero itself can start the whole part with a zero.
 - Examples of rejected input include blanks, `.5`, `1.`, `01`, `-0`, `+5`, `1,50`, `1e2`, `10%`, whitespace and values beyond either limit. Invalid fields pause the reading. Zero must be explicit.
-- Each currency has a separate draft. The two versions share its expectation and have independent raw inputs. Switching API selects a raw input. It never rescales a typed value. Closing **Custom amounts** discards all drafts, including comparison edits. The page keeps edits in memory and sends nothing over the network.
+- Each currency has a separate draft. The two versions share its expectation and have independent raw inputs. Switching API selects a raw input. It never rescales a typed value. Closing either panel preserves both drafts and their input origins. **Reset** clears all edits. Drafts live in memory until you reset or reload the page.
 
 ### Compare a migration
 

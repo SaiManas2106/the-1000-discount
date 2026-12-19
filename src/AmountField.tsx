@@ -26,9 +26,10 @@ export function AmountField({ name, label, text, error, onChange, hintId = 'form
     <div>
       <label htmlFor={name}>{label}</label>
       {origin && <span className="origin" id={name + '-origin'}>{origin}</span>}
+      {/* React's onChange skips replacing a selection with identical digits. That still counts as a manual edit. */}
       <input id={name} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
         onPaste={preserveBreaks} onDrop={preserveBreaks}
-        value={text} onChange={event => onChange(event.target.value)} aria-invalid={!!error}
+        value={text} onInput={event => onChange(event.currentTarget.value)} aria-invalid={!!error}
         aria-describedby={[error && name + '-error', origin && name + '-origin', hintId].filter(Boolean).join(' ')} />
       {error && <span className="error" id={name + '-error'}>{error}</span>}
     </div>

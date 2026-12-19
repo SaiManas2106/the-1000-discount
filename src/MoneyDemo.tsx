@@ -11,8 +11,8 @@ import { example, formatMoney, interpret, type Currency, type Reading, type Vers
 import { regressionReport } from './report'
 
 type Edits = Partial<Record<keyof Amounts, { text: string; origin: InputOrigin }>>
-const sampleOrigin = { source: 'sample' } as const
 type Draft = Record<Currency, Edits>
+const sampleOrigin = { source: 'sample' } as const
 
 export function MoneyDemo() {
   const [version, setVersion] = useState<Version>('2027-01')
@@ -47,6 +47,9 @@ export function MoneyDemo() {
   const raw = amounts[version]
   const expected = amounts.expected
   const reading = interpret({ ...sample.value, amount: raw }, expected, workaround)
+  const rawOrigin = origins[version]
+  const activePreset = rawOrigin.source === 'preset' && origins.expected.source === 'preset'
+    && rawOrigin.preset === origins.expected.preset ? rawOrigin.preset : undefined
 
   function edit(code: Currency, changes: Partial<Amounts>, origin: InputOrigin = { source: 'manual' }) {
     // A retyped sample still came from the editor. Record its origin with its value.
@@ -113,10 +116,7 @@ export function MoneyDemo() {
             <span aria-hidden>{workaround ? 'On' : 'Off'}<i /></span>
           </button>
           <button type="button" aria-expanded={customOpen} aria-controls="custom" className="custom-toggle"
-            onClick={() => {
-              if (customOpen) setDraft({ USD: {}, JPY: {} })
-              setCustomOpen(!customOpen)
-            }}>
+            onClick={() => setCustomOpen(!customOpen)}>
             <PencilLine size={17} aria-hidden /> Custom amounts <ChevronDown size={18} aria-hidden />
           </button>
           <div id="custom" hidden={!customOpen}>
@@ -127,8 +127,7 @@ export function MoneyDemo() {
                   <div>
                     {customPresets.map(preset => (
                       <button key={preset.label} type="button" onClick={event => loadPreset(preset, event.currentTarget)}
-                        aria-current={currency === 'USD' && raw === preset.raw &&
-                          expected === preset.expected && workaround === preset.workaround}>
+                        aria-current={activePreset === preset.label && workaround === preset.workaround}>
                         {preset.label}
                       </button>
                     ))}
@@ -141,7 +140,7 @@ export function MoneyDemo() {
                     error={reading.ok ? undefined : reading.errors.expected} onChange={text => edit(currency, { expected: text })} />
                 </div>
                 <p id="format">Enter 0 to 999999999999.999999 with up to 6 decimals. Use a dot, no signs, spaces, commas or leading zeros.</p>
-                <p>Presets turn ×100 on or off. Both APIs share the expected {currency} amount but keep separate raw inputs. Closing Custom amounts clears all edits, including the comparison.</p>
+                <p>Presets set the ×100 switch. Both APIs share the expected {currency} amount but keep separate raw inputs. Closing either panel keeps your edits. Reset clears them.</p>
               </>
             )}
           </div>

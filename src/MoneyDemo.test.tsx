@@ -14,7 +14,7 @@ const field = (name: 'Raw' | 'Expected') =>
   screen.getByRole<HTMLInputElement>('textbox', { name: name + ' amount' })
 
 function edit(name: 'Raw' | 'Expected', value: string) {
-  fireEvent.change(field(name), { target: { value } })
+  fireEvent.input(field(name), { target: { value } })
 }
 
 function expectReading(status: 'Match' | 'Mismatch' | 'Check input', ...amounts: string[]) {
@@ -70,7 +70,7 @@ describe('walkthrough controls', () => {
 })
 
 describe('custom amounts', () => {
-  it('keeps raw edits per API, shares expectations only within a currency and clears on close', () => {
+  it('keeps raw edits per API and shared expectations per currency after closing the editor', () => {
     render(<MoneyDemo />)
     fireEvent.click(button('Custom amounts'))
     edit('Raw', '0.012')
@@ -90,11 +90,11 @@ describe('custom amounts', () => {
     fireEvent.click(radio('2027-01'))
     expectReading('Match', '$1.20', '0.012 USD', '$1.20')
     fireEvent.click(button('Custom amounts'))
-    expectReading('Match', '$10.00', '0.1 USD', '$10.00')
+    expectReading('Match', '$1.20', '0.012 USD', '$1.20')
     fireEvent.click(button('Custom amounts'))
-    expect(field('Expected').value).toBe('10.00')
+    expect(field('Expected').value).toBe('1.20')
     fireEvent.click(radio('2027-04'))
-    expect(field('Raw').value).toBe('10.0')
+    expect(field('Raw').value).toBe('1.20')
   })
 
   it.each([

@@ -16,7 +16,7 @@ function openComparison() {
 }
 
 function change(name: string, value: string) {
-  fireEvent.change(input(name), { target: { value } })
+  fireEvent.input(input(name), { target: { value } })
 }
 
 function download() {
@@ -146,8 +146,9 @@ it('keeps the active single reading usable if only the other API is invalid', ()
   expect(screen.getByRole('status').textContent).toContain('Reading paused')
   change('2027-04 raw input', '0.1')
   expect(panel().queryByText(/Both APIs match only with ×100 on/)).not.toBeNull()
+  const corrected = download()
   fireEvent.click(screen.getByRole('button', { name: 'Custom amounts' }))
   fireEvent.click(screen.getByRole('button', { name: 'Custom amounts' }))
-  expect(input('2027-04 raw input').value).toBe('10.0')
-  expect(panel().queryByText(/Both changes must happen together/)).not.toBeNull()
+  expect(input('2027-04 raw input').value).toBe('0.1')
+  expect(download()).toEqual(corrected)
 })
