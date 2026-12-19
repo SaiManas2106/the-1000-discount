@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it } from 'vitest'
 import { MoneyDemo } from './MoneyDemo'
+import exportedExample from './examples/synthetic-migration-USD.json'
 
 afterEach(cleanup)
 
@@ -50,7 +51,7 @@ it('opens by keyboard without changing the walkthrough and shows all four named 
     ['Complete migration 2027-04 · ×100 off', '10.0', '$10.00', '$0.00', 'Match'],
   ])
   expect(panel().queryByText(/Both changes must happen together/)).not.toBeNull()
-  expect(download().scenarios).toHaveLength(4)
+  expect(download()).toEqual(exportedExample)
 })
 
 it('shares each raw input with its own API, labels untouched samples and resets both panels', () => {
