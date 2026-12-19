@@ -154,7 +154,7 @@ export function MoneyDemo() {
       </p>
       <MigrationComparison open={comparisonOpen} onToggle={() => setComparisonOpen(!comparisonOpen)}
         currency={currency} onCurrency={setCurrency} amounts={amounts} origins={origins}
-        onEdit={changes => edit(currency, changes)} />
+        onEdit={(changes, origin) => edit(currency, changes, origin)} />
     </>
   )
 }

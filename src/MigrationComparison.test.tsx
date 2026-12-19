@@ -153,3 +153,71 @@ it('keeps the active single reading usable if only the other API is invalid', ()
   expect(input('2027-04 raw input').value).toBe('0.1')
   expect(download()).toEqual(corrected)
 })
+
+it.each(['USD', 'JPY'])('loads and exports all four synthetic %s cases without changing the controls', currency => {
+  openComparison()
+  fireEvent.click(screen.getByRole('radio', { name: currency }))
+  const api = screen.getByRole<HTMLInputElement>('radio', { name: '2027-04' })
+  fireEvent.click(api)
+  fireEvent.click(screen.getByRole('switch'))
+  change('Expected amount', '')
+  expect(panel().queryByRole('link')).toBeNull()
+
+  // Independent expected triples: reading, absolute difference, exact match.
+  const full = currency === 'USD' ? ['12.00', '0.00', true] : ['12', '0', true]
+  const stale = currency === 'USD' ? ['1200.00', '1188.00', false] : ['1200', '1188', false]
+  const small = ['0.12', '11.88', false]
+  const cases = [
+    ['Successful migration', '0.1200', '12.00', 'migrate-together', [full, stale, small, full]],
+    ['Unexpected input', '0.1200', '0.1200', 'both-on', [full, full, small, small]],
+    ['Reversed inputs', '12.00', '0.1200', 'partial-changes-only', [stale, full, full, small]],
+    ['Hidden precision gap', '0.1200', '12.000001', 'before-only', [
+      full, ['1200.0001', '1188.0001', false], small, ['12.000001', '0.000001', false],
+    ]],
+  ] as const
+  for (const [label, old, next, pattern, readings] of cases) {
+    const button = panel().getByRole('button', { name: label })
+    fireEvent.click(button)
+    expect(panel().getByRole('button', { current: true })).toBe(button)
+    expect(panel().getAllByRole<HTMLInputElement>('textbox').map(field => field.value)).toEqual([old, next, '12.00'])
+    expect(api.checked).toBe(true)
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
+    const origin = { source: 'preset', preset: label }
+    expect(download()).toMatchObject({
+      currency, pattern, expectedAmount: '12.00',
+      inputOrigins: { '2027-01': origin, '2027-04': origin, expected: origin },
+      scenarios: readings.map(([interpretedAmount, absoluteDifference, match], index) => ({
+        rawAmount: [old, next, old, next][index], interpretedAmount, absoluteDifference, match,
+      })),
+    })
+  }
+})
+
+it('keeps the selected case per currency, retires its hint on edit and restores the sample on Reset', async () => {
+  const user = userEvent.setup()
+  openComparison()
+  input('Expected amount').focus()
+  for (const name of ['Successful migration', 'Unexpected input', 'Reversed inputs', 'Hidden precision gap']) {
+    await user.tab()
+    expect(document.activeElement).toBe(panel().getByRole('button', { name }))
+  }
+  await user.keyboard('[Space]')
+  const hint = /Rounding to two decimals/
+  expect(panel().queryByText(hint)).not.toBeNull()
+  await user.selectOptions(panel().getByRole('combobox'), 'JPY')
+  expect(panel().queryByText(hint)).toBeNull()
+  expect(input('2027-04 raw input').value).toBe('1000')
+  await user.selectOptions(panel().getByRole('combobox'), 'USD')
+  expect(panel().queryByText(hint)).not.toBeNull()
+  change('2027-04 raw input', '12.00')
+  expect(panel().queryByText(hint)).toBeNull()
+  expect(panel().queryByRole('button', { current: true })).toBeNull()
+  const preset = { source: 'preset', preset: 'Hidden precision gap' }
+  expect(download()).toMatchObject({
+    pattern: 'migrate-together',
+    inputOrigins: { '2027-01': preset, '2027-04': { source: 'manual' }, expected: preset },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+  fireEvent.click(toggle())
+  expect(download()).toEqual(exportedExample)
+})
