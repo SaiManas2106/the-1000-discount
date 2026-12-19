@@ -17,10 +17,21 @@ function edit(name: 'Raw' | 'Expected', value: string) {
   fireEvent.input(field(name), { target: { value } })
 }
 
+function precisionPanel() {
+  return screen.queryByRole('region', { name: 'Precision comparison' })
+}
+
+function expectComparison(number: string, exact: string, roundedValue: string) {
+  const panel = within(screen.getByRole('region', { name: 'Precision comparison' }))
+  expect(panel.getByText('JavaScript Number').nextElementSibling?.textContent).toBe(number)
+  expect(panel.getByText('Exact decimal').nextElementSibling?.textContent).toBe(exact)
+  expect(panel.queryByText(roundedValue)).not.toBeNull()
+}
+
 function expectReading(status: 'Match' | 'Mismatch' | 'Check input', ...amounts: string[]) {
   const receipt = within(screen.getByRole('status'))
   expect(receipt.queryAllByRole('definition').map(item => item.textContent)).toEqual(amounts)
-  expect(receipt.queryByText(status)).not.toBeNull()
+  expect(receipt.queryByText(status, { selector: '.badge' })).not.toBeNull()
 }
 
 describe('walkthrough controls', () => {
@@ -120,6 +131,36 @@ describe('custom amounts', () => {
     expectReading(status, ...amounts)
     fireEvent.click(radio('2027-01'))
     expect(field('Raw').value).toBe('0.1')
+  })
+
+  it('shows a rounded false match without changing the exact verdict or exported gap', () => {
+    render(<MoneyDemo />)
+    expect(precisionPanel()).toBeNull()
+    fireEvent.click(button('Custom amounts'))
+    fireEvent.click(button('Precision stress test'))
+    expectComparison('Match', 'Mismatch', '1,000,000,000,000')
+    const link = screen.getByRole<HTMLAnchorElement>('link', { name: /Download regression report/ })
+    expect(JSON.parse(decodeURIComponent(link.href.split(',')[1]!))).toMatchObject({
+      match: false, interpretedAmount: '999999999999.999998', absoluteDifference: '0.000001',
+    })
+    fireEvent.click(workaround())
+    expect(precisionPanel()).toBeNull()
+    fireEvent.click(workaround())
+    edit('Raw', '999999999999.999999')
+    expect(precisionPanel()).toBeNull()
+    expectReading('Match', '$999,999,999,999.999999', '999999999999.999999 USD', '$999,999,999,999.999999')
+  })
+
+  it('also explains a false mismatch after scaling and clears the comparison on invalid input', () => {
+    render(<MoneyDemo />)
+    fireEvent.click(button('Custom amounts'))
+    edit('Raw', '0.29')
+    edit('Expected', '29')
+    expectComparison('Mismatch', 'Match', '28.999999999999996')
+    expectReading('Match', '$29.00', '0.29 USD', '$29.00')
+    edit('Expected', '')
+    expect(precisionPanel()).toBeNull()
+    expectReading('Check input')
   })
 
   it('pauses on a multiline paste or missing expectation and resumes only when both are fixed', async () => {

@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import { AmountField } from './AmountField'
 import { MigrationComparison } from './MigrationComparison'
+import { PrecisionComparison } from './PrecisionComparison'
 import { ReportDownload } from './ReportDownload'
 import type { Amounts, InputOrigin, InputOrigins } from './migration'
 import { customPresets } from './examples/custom'
@@ -202,6 +203,7 @@ function Readout({ ref, result, version, custom }: ReadoutProps) {
             {result.errors.expected && <p>Expected amount — {result.errors.expected}</p>}
           </div>
         )}
+        {result.ok && <PrecisionComparison reading={result} />}
         <div className="receipt-footer">
           <span className="barcode" aria-hidden />
           <span>Synthetic · {version}</span>

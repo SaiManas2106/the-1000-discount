@@ -241,6 +241,27 @@ dl .total { border-top: 2px dashed #dfe1e6; margin-top: 23px; padding-top: 22px;
 .total dd[data-long=true] { flex-basis: 100%; font-size: clamp(1rem, 6.7cqi, 2rem); }
 .total .wrong { color: var(--red); }
 .difference dt, .difference dd { color: var(--red); font-size: 0.94rem; }
+.precision {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 16px;
+  padding: 14px 16px;
+  border-radius: 9px;
+  margin-top: 20px;
+  background: #f0f4ff;
+  font-size: 0.84rem;
+  color: #3c4761;
+}
+.precision div + div { border-left: 1px solid #c5d0ed; padding-left: 16px; }
+.precision strong { display: block; font-size: 1rem; color: var(--ink); }
+.precision div + div strong { color: #1c43c6; }
+.precision p { grid-column: 1 / -1; text-wrap: pretty; overflow-wrap: anywhere; }
+.precision b { font: 620 0.81rem var(--mono); color: #243255; }
+@container (max-width: 325px) {
+  .precision { grid-template-columns: auto 1fr; padding: 10px; gap: 6px 10px; font-size: 0.77rem; }
+  .precision div + div { padding-left: 10px; }
+  .precision strong { font-size: 0.92rem; }
+}
 .invalid { min-height: 155px; color: var(--red); }
 .invalid p { margin-top: 8px; }
 .receipt-footer { justify-content: space-between; margin-top: 30px; gap: 8px; color: var(--muted); font-size: 0.72rem; }

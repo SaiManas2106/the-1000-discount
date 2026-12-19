@@ -56,7 +56,9 @@ Expand **Custom amounts** to type both values or choose a [synthetic USD preset]
 | One millionth | `0.000001` | `0` | Off | Mismatch by $0.000001 |
 | Too many decimals | `0.0000001` | `10` | Off | Check input. The seventh decimal place exceeds the limit. |
 
-Try changing the last digit of the stress test’s raw input from 8 to 9. The result switches to **Match**. Press **Reset** to return to the original walkthrough.
+**Why exact arithmetic matters.** The stress test shows how JavaScript `Number` rounds both inputs to 1,000,000,000,000. The receipt still detects the $0.000001 gap. Change the raw input’s last digit from 8 to 9 and the result switches to **Match**. Try **Trailing zeros** for the opposite error. JavaScript computes `0.29 * 100` as `28.999999999999996`, while the exact result is $29.00.
+
+The comparison appears only when the two methods disagree on a valid reading. It uses floating point for illustration only. The verdict, difference and downloads always use exact amounts. Select **Reset** to restore the walkthrough.
 
 - Both fields accept unsigned decimal strings from `0` to `999999999999.999999` inclusive. Use 1–12 ASCII whole digits, then optionally a dot and 1–6 fractional digits. Only zero itself can start the whole part with a zero.
 - Examples of rejected input include blanks, `.5`, `1.`, `01`, `-0`, `+5`, `1,50`, `1e2`, `10%`, whitespace and values beyond either limit. Invalid fields pause the reading. Zero must be explicit.
