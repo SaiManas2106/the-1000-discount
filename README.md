@@ -2,7 +2,9 @@
 
 **Discipline: Precision** · Code Olympics Winter Championship 2026 · Solo entry
 
-A Shopify Function that used to multiply a raw `0.1` by 100 to read $10 will read **$1,000** if its API starts returning `10.0` and the multiplication stays in place. This independent regression lab lets you change those two things separately.
+A Shopify Function can read a $10 discount as **$1,000** if it keeps the old ×100 workaround after upgrading to API 2027-04. Remove the workaround before upgrading and the same discount reads as **$0.10**.
+
+This offline lab checks two independently supplied API inputs against one expected amount. It explains which of the four migration scenarios match, detects differences down to **0.000001** and exports the cases for replay in Vitest.
 
 **Every example is synthetic.** The amounts represent internal Function readings. No customer is charged. The lab uses no store, account, backend or customer data.
 
@@ -26,13 +28,15 @@ Run `npm run dev` and open the local URL Vite prints. Stop the server with Ctrl+
 | Time | Action and result |
 | --- | --- |
 | 0–5 s | Select **Reset**. On 2027-01, raw USD `0.1` × 100 matches $10.00. |
-| 5–10 s | Select **2027-04** only. The raw value is now `10.0`. The Function reads $1,000.00 and flags a mismatch. |
+| 5–10 s | Select **2027-04** only. Raw `10.0` now reads $1,000.00. The receipt shows a **$990.00** gap. |
 | 10–15 s | Turn off **Old ×100 workaround**. The same raw input now reads $10.00. |
 | 15–20 s | Choose **JPY**, then switch back to **2027-01**. Raw `1000` becomes `10.0` even though yen have no cents. |
 
 Tab between controls, use the arrow keys in a radio group and press Space to toggle the workaround. **Reset** restores all defaults and clears edits.
 
-**See both mistakes together.** Select **Reset**, expand **Migration comparison** below the receipt and choose **Download migration report**. The four rows show the two correct $10 readings alongside the $990.00 overstatement and $9.90 understatement.
+**See both mistakes together.** Select **Reset**, expand **Migration comparison** below the receipt and choose **Download migration report**. The four rows show the two correct $10 readings alongside the $990.00 overstatement and $9.90 understatement. Every mismatch on the receipt shows the absolute difference, even with both editors closed.
+
+**Try a less obvious failure.** Select **Hidden precision gap** in that same panel. The final row misses by $0.000001. Change only the 2027-04 input from `12.000001` to `12.00` and the row matches. Export again to see which input you changed.
 
 ## Check an upgrade in your own project
 
@@ -124,9 +128,9 @@ Try these synthetic inputs in either USD or JPY. With a positive expectation, ea
 
 [This working example](src/examples/replayMigration.test.ts) imports the [default USD migration download](src/examples/synthetic-migration-USD.json). It runs as part of `npm test`. A separate interface test checks the saved file against a fresh export.
 
-The standalone example requires exactly one row for each combination of API version and ×100 setting, with the corresponding scenario name. Rows can appear in any order. A missing row, duplicate row or mislabeled combination fails the suite even if every supplied amount is correct.
+The standalone example requires exactly one row for each combination of API version and ×100 setting, with the corresponding scenario name. Counting four rows alone would let a duplicate replace a missing scenario. The suite tests this guard directly with shuffled rows, missing and extra rows, a duplicate substitution, and incorrect names, API versions and switch settings.
 
-The replay checks synthetic version 2 reports in USD or JPY. Both rows for one API must use the same raw string, including trailing zeros. Money fields must be decimal strings. Inputs allow up to 12 whole digits and computed amounts allow up to 14 after scaling. The replay checks the readings, gaps and verdicts. It does not validate the prose explanation or input origin labels.
+The replay checks synthetic version 2 reports in USD or JPY. Both rows for one API must use the same raw string, including trailing zeros. Money fields must be decimal strings. Inputs allow up to 12 whole digits and computed amounts allow up to 14 after scaling. The replay checks the readings, gaps and verdicts. The pattern identifier, explanation and input origins are outside the standalone check. The lab tests those separately.
 
 1. Select **Reset → Migration comparison → Download migration report**. The four rows contain the raw inputs and expected results for both readers.
 2. Read the example or copy it and the JSON into an existing Vitest project. The example uses only Vitest and the file. The legacy reader applies ×100. It reads $10 before the upgrade and $1,000 after it. The corrected reader reads $10 after the upgrade and $0.10 if used too early.
