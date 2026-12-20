@@ -146,7 +146,7 @@ export function MoneyDemo() {
             )}
           </div>
         </div>
-        <Readout ref={reportArea} result={reading} version={version} custom={customOpen || Object.keys(edits).length > 0} />
+        <Readout ref={reportArea} result={reading} version={version} />
       </section>
       <p className="notice">
         <Info size={18} aria-hidden />
@@ -163,10 +163,9 @@ type ReadoutProps = {
   ref: Ref<HTMLDivElement>
   result: Reading
   version: Version
-  custom: boolean
 }
 
-function Readout({ ref, result, version, custom }: ReadoutProps) {
+function Readout({ ref, result, version }: ReadoutProps) {
   const amount = result.ok ? formatMoney(result.interpreted, result.currency) : ''
   const match = result.ok && result.match
   const status = !result.ok ? 'Check input' : match ? 'Match' : 'Mismatch'
@@ -189,7 +188,7 @@ function Readout({ ref, result, version, custom }: ReadoutProps) {
               </dt>
               <dd className={match ? '' : 'wrong'} data-long={amount.length > 12}>{amount}</dd>
             </div>
-            {custom && !match && (
+            {!match && (
               <div className="difference">
                 <dt>Absolute difference</dt>
                 <dd>{formatMoney(result.difference, result.currency)}</dd>
