@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { chai, expect, it } from 'vitest'
 import report from './synthetic-migration-USD.json'
 
 // RegExp.exec would silently turn a JSON number or a single-item array into text.
@@ -33,7 +33,9 @@ it('replays a synthetic v2 report with one captured input per API', () => {
   checkRawInputs(report.scenarios)
 })
 
-it('requires each named API and workaround combination exactly once', () => {
+type Scenario = { scenario: string; apiVersion: string; workaroundX100: boolean }
+
+function checkScenarios(rows: Scenario[]) {
   // A replay of only the supplied rows would silently skip a missing case.
   const required = [
     ['Before upgrade', '2027-01', true],
@@ -41,9 +43,13 @@ it('requires each named API and workaround combination exactly once', () => {
     ['Remove ×100 only', '2027-01', false],
     ['Complete migration', '2027-04', false],
   ] as const
-  const actual = report.scenarios.map(row => [row.scenario, row.apiVersion, row.workaroundX100])
+  const actual = rows.map(row => [row.scenario, row.apiVersion, row.workaroundX100])
   expect(actual).toHaveLength(required.length)
   for (const scenario of required) expect(actual).toContainEqual(scenario)
+}
+
+it('requires each named API and workaround combination exactly once', () => {
+  checkScenarios(report.scenarios)
 })
 
 it.each(report.scenarios)(`$scenario ($apiVersion) reads $interpretedAmount ${report.currency}`, row => {
@@ -56,6 +62,27 @@ it.each(report.scenarios)(`$scenario ($apiVersion) reads $interpretedAmount ${re
   expect(actual).toBe(millionths(row.interpretedAmount, 'result'))
   expect(actual === expected).toBe(row.match)
   expect(gap).toBe(millionths(row.absoluteDifference, 'result'))
+})
+
+// Exercise the guard independently of whichever USD or JPY report is imported.
+const before = { scenario: 'Before upgrade', apiVersion: '2027-01', workaroundX100: true }
+const upgrade = { scenario: 'Upgrade API only', apiVersion: '2027-04', workaroundX100: true }
+const remove = { scenario: 'Remove ×100 only', apiVersion: '2027-01', workaroundX100: false }
+const complete = { scenario: 'Complete migration', apiVersion: '2027-04', workaroundX100: false }
+
+it('accepts a complete report in a different order', () => {
+  checkScenarios([complete, remove, before, upgrade])
+})
+
+it.each([
+  ['a missing row', [before, upgrade, remove]],
+  ['an extra row', [before, upgrade, remove, complete, before]],
+  ['a duplicate replacing the final row', [before, upgrade, remove, before]],
+  ['a wrong name', [before, upgrade, remove, { ...complete, scenario: remove.scenario }]],
+  ['a wrong API', [before, upgrade, remove, { ...complete, apiVersion: '2027-01' }]],
+  ['a wrong switch', [before, upgrade, remove, { ...complete, workaroundX100: true }]],
+] satisfies [string, Scenario[]][])('rejects %s in the scenario list', (_, rows) => {
+  expect(() => checkScenarios(rows)).toThrow(chai.AssertionError)
 })
 
 it('rejects non-string money before any conversion', () => {
