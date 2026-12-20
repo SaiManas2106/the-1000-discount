@@ -321,35 +321,35 @@ dl .total { border-top: 2px dashed #dfe1e6; margin-top: 23px; padding-top: 22px;
 
 @media (max-width: 680px) {
   .wrap { width: min(91%, 540px); }
-  .topbar .wrap { height: 62px; }
+  .topbar .wrap { height: 54px; }
   .brand { font-size: 1.2rem; gap: 7px; }
   .brand img { width: 32px; }
   nav a { font-size: 0.84rem; }
   nav a + a { display: none; }
   .art { display: none; }
   .eyebrow { font-size: 0.68rem; }
-  .intro { padding: 22px 0 21px; }
+  .intro { padding: 16px 0; }
   .intro > div { max-width: 100%; }
-  h1 { font-size: clamp(1.8rem, 9.2vw, 3rem); margin-block: 9px 13px; }
+  h1 { font-size: clamp(1.8rem, 9.2vw, 3rem); margin-block: 7px 10px; }
   .intro-summary, .walkthrough { max-width: none; font-size: 0.97rem; }
   .walkthrough { margin-top: 6px; }
-  .controls { padding: 16px 19px 13px; }
+  .controls { padding: 12px 19px 10px; }
   .panel-title h2 { font-size: 1.12rem; gap: 7px; }
-  fieldset { margin-top: 14px; }
+  fieldset { margin-top: 12px; }
   legend, .workaround { font-size: 0.93rem; }
   legend { margin-bottom: 6px; }
   .choices span { height: 43px; }
-  .workaround { margin: 11px 0; }
+  .workaround { margin: 9px 0; }
   .custom-toggle { padding-top: 8px; }
-  .readout-area { padding: 22px 4.5% 9px; row-gap: 18px; }
+  .readout-area { padding: 18px 4.5% 9px; row-gap: 18px; }
   .report { font-size: 0.86rem; gap: 6px; }
-  .receipt { padding-block: 20px; }
-  .receipt .panel-title { margin-bottom: 18px; }
+  .receipt { padding-block: 16px; }
+  .receipt .panel-title { margin-bottom: 14px; }
   .badge { padding: 4px 8px; font-size: 0.76rem; gap: 4px; }
   .badge svg { width: 14px; height: 14px; }
   dt, dd { font-size: 0.94rem; }
   dl > div + div { margin-top: 10px; }
-  dl .total { padding-top: 14px; margin-top: 16px; }
+  dl .total { padding-top: 12px; margin-top: 12px; }
   .total dd { font-size: 2rem; }
   .receipt-footer { margin-top: 21px; font-size: 0.63rem; }
   .barcode { width: 76px; height: 21px; }
