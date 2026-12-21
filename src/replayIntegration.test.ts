@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { expect, it, onTestFinished } from 'vitest'
 import type { JsonTestResults } from 'vitest/node'
 import { allocationCheck } from './allocationCheck'
@@ -12,7 +13,7 @@ type ReplayCase = { data: unknown; issue?: string }
 // code and must never count as a successful check of a damaged report.
 function checkReplays(example: string, filename: string, cases: Record<string, ReplayCase>) {
   const root = mkdtempSync(resolve('node_modules', '.replay-'))
-  onTestFinished(() => rmSync(root, { recursive: true, force: true }))
+  onTestFinished(() => rmSync(root, { recursive: true, force: true, maxRetries: 3 }))
   for (const [name, { data }] of Object.entries(cases)) {
     const dir = join(root, name)
     mkdirSync(dir)
@@ -25,21 +26,32 @@ function checkReplays(example: string, filename: string, cases: Record<string, R
     resolve('node_modules/vitest/vitest.mjs'), 'run', '--maxWorkers=1', '--no-cache',
     '--reporter=json', '--outputFile=results.json',
   ], { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 30_000 })
-  expect(run.error, run.stderr).toBeUndefined()
-  expect(run.signal, run.stderr).toBeNull()
+  // Keep infrastructure errors distinct from assertions about the exported data.
+  if (run.error) throw run.error
+  if (run.signal || (run.status !== 0 && run.status !== 1)) {
+    throw new Error(`Vitest stopped (${run.signal ?? run.status}). ${run.stderr}`)
+  }
   const results: JsonTestResults = JSON.parse(readFileSync(join(root, 'results.json'), 'utf8'))
   const names = results.testResults.map(suite => basename(dirname(suite.name)))
-  expect(names.sort()).toEqual(Object.keys(cases).sort())
+  if (!isDeepStrictEqual(names.sort(), Object.keys(cases).sort())) {
+    throw new Error(`Incomplete replay of ${example}. Collected ${names.join(', ')}.`)
+  }
+  if (run.status !== (results.numFailedTests ? 1 : 0)) throw new Error('Unexpected Vitest exit status')
   for (const suite of results.testResults) {
     const name = basename(dirname(suite.name))
     const issue = cases[name]!.issue
-    expect(suite.message, name).toBeFalsy()
-    expect(suite.assertionResults.length, name).toBeGreaterThan(0)
+    if (suite.message || !suite.assertionResults.length) throw new Error(suite.message || 'Empty replay ' + name)
     const failures = suite.assertionResults.filter(test => test.status !== 'passed')
+    for (const test of failures) {
+      const messages = test.failureMessages ?? []
+      if (test.status !== 'failed' || !messages.length ||
+          messages.some(message => !message.startsWith('AssertionError:'))) {
+        throw new Error(`Unexpected replay error in ${name}. ${messages.join(' ')}`)
+      }
+    }
+    if (suite.status !== (failures.length ? 'failed' : 'passed')) throw new Error('Invalid suite status for ' + name)
     expect(failures.map(test => test.meta.replayIssue ?? test.meta.allocationIssue), name).toEqual(issue ? [issue] : [])
-    expect(suite.status, name).toBe(issue ? 'failed' : 'passed')
   }
-  expect(run.status).toBe(1)
 }
 
 it('replays a shuffled export and rejects missing, duplicate or conflicting captures', {

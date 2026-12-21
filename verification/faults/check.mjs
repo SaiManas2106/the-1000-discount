@@ -27,7 +27,7 @@ function inspect(results, exitCode, dir) {
   const assertions = []
   const failed = []
   for (const suite of results.testResults) {
-    const file = relative(dir, suite.name)
+    const file = relative(dir, suite.name).replaceAll('\\', '/')
     assert.ok(!suite.message && suite.assertionResults.length, `Incomplete suite: ${file}`)
     const before = failed.length
     for (const test of suite.assertionResults) {
@@ -37,7 +37,7 @@ function inspect(results, exitCode, dir) {
       assert.equal(test.status, 'failed', `Skipped test: ${name}`)
       failed.push(name)
       for (const message of test.failureMessages) {
-        assert.doesNotMatch(message, /timed out|TimeoutError|worker exited/i)
+        assert.doesNotMatch(message, /timed out|ETIMEDOUT|TimeoutError|worker exited/i)
       }
       if (test.failureMessages.some(message => /^AssertionError(?: \[\w+\])?:/.test(message))) {
         assertions.push(name)
