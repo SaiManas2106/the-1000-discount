@@ -10,7 +10,17 @@ This offline lab checks two independently supplied API inputs against one expect
 
 **[Open the live lab](https://the-1000-discount.samq2106.chatgpt.site/)** · [Download the offline ZIP](https://github.com/SaiManas2106/the-1000-discount/releases/latest/download/the-1000-discount-build.zip) and extract it, then open `index.html`.
 
-**[When correct totals lie](https://the-1000-discount.samq2106.chatgpt.site/#when-correct-totals-lie)** · Two wrong lines can add up to $10.00. Even when every line matches, two components can have the wrong amounts. [Swap them and check the IDs](#when-correct-totals-lie).
+## Judge guide
+
+[Run the suite](#run-from-a-clean-checkout) with `npm test` after `npm ci`. Try these three experiments in the [live lab](https://the-1000-discount.samq2106.chatgpt.site/) or the offline build.
+
+| Try it | What to look for | Evidence |
+| --- | --- | --- |
+| Switch to **2027-04**, then turn off **Old ×100 workaround**. | The reading jumps from $10 to $1,000 and returns to $10. The intermediate error is $990. | [20-second demo](#20-second-demo) · [Reader tests](src/money.test.ts) |
+| Open **Custom amounts → Precision stress test**. | JavaScript `Number` rounds the two inputs to the same value. The exact reading misses by $0.000001. | [Input limits](#try-a-custom-fixed-amount) · [Independent arithmetic](src/numerical.test.ts) |
+| Follow **[When correct totals lie](https://the-1000-discount.samq2106.chatgpt.site/#when-correct-totals-lie)**. Then choose **Edit individual allocations → Swap A and B**. | First, two $5 errors cancel. After the swap on 2027-04, even the line totals pass. Only the ID check catches both wrong amounts. | [Cart walkthrough](#when-correct-totals-lie) · [Replay tests](src/replayIntegration.test.ts) |
+
+**Can the tests catch a broken replay?** [Reproduce fault 31](verification/faults/README.md) to see what happens when the downloaded example ignores the edits. The fault checks are optional.
 
 ## Run from a clean checkout
 
@@ -21,7 +31,7 @@ npm ci
 npm test
 ```
 
-**Test command** — `npm test` runs the full Vitest suite in Node, including the allocation replay and an isolated run of the migration example. It needs no browser, store, Shopify CLI or network connection after installation.
+**Test command** — `npm test` runs the full Vitest suite in Node, including isolated runs of both downloadable examples. It needs no browser, store, Shopify CLI or network connection after installation.
 
 The [Windows and Linux workflow](https://github.com/SaiManas2106/the-1000-discount/actions/workflows/verify.yml) runs the same commands and `npm run build` on clean checkouts. For a check outside the browser, see [what Shopify’s local WebAssembly runner returned](verification/shopify/README.md).
 
@@ -78,6 +88,8 @@ Each of the three allocation IDs (Component A, Component B and Offer) can appear
 The synthetic allocation report uses schema version 2. It records the target allocations and both API snapshots. Each includes edits keyed by line and allocation ID (original decimal text or `null` for removal), visible allocations, signed differences, three verdicts, a list of issues and an explanation. The [standalone test](src/examples/checkAllocations.test.ts) independently reconstructs the target and both observations, applies the recorded edits and checks the IDs, amounts, issues and verdicts. It accepts reordering and rejects duplicate or missing lines. The lab tests the wording separately.
 
 A passing replay confirms that the results follow from the supplied inputs, including any predicted failures. The editor models three synthetic lines with fixed identities. It cannot import a live cart, validate the original assumptions or infer a general rule for removing duplicates.
+
+The [integration test](src/replayIntegration.test.ts) runs the portable allocation test against two generated reports and two altered copies in temporary folders. It accepts a recorded component swap and a recorded removal. It rejects copies where only the edit log changes, either by one millionth on 2027-04 or from removal to explicit zero on 2027-01. The test checks which API reported the disagreement, so an unrelated crash cannot pass as a successful rejection.
 
 ## Check an upgrade in your own project
 
