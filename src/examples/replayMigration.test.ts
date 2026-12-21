@@ -1,5 +1,12 @@
-import { chai, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import report from './synthetic-migration-USD.json'
+
+// Record the actual rejection in Vitest's JSON report, independently of test names and messages.
+declare module 'vitest' {
+  interface TaskMeta {
+    replayIssue?: 'wrong-row-count' | 'missing-scenario' | `conflicting-input-${string}`
+  }
+}
 
 // RegExp.exec would silently turn a JSON number or a single-item array into text.
 // Only computed amounts can have two extra whole digits after scaling.
@@ -11,12 +18,12 @@ function millionths(decimal: unknown, kind: 'input' | 'result' = 'input') {
 }
 
 // Changing the workaround must leave the captured input, including trailing zeros, intact.
-function checkRawInputs(rows: { apiVersion: string; rawAmount: string }[]) {
+function captureIssue(rows: { apiVersion: string; rawAmount: string }[]) {
   const inputs = new Map<string, string>()
   for (const { apiVersion, rawAmount } of rows) {
     millionths(rawAmount)
     if (inputs.has(apiVersion) && inputs.get(apiVersion) !== rawAmount) {
-      throw new Error(`Inconsistent raw amount for ${apiVersion}`)
+      return `conflicting-input-${apiVersion}` as const
     }
     inputs.set(apiVersion, rawAmount)
   }
@@ -26,16 +33,17 @@ function checkRawInputs(rows: { apiVersion: string; rawAmount: string }[]) {
 const legacyReader = (raw: string) => millionths(raw) * 100n
 const correctedReader = (raw: string) => millionths(raw)
 
-it('replays a synthetic v2 report with one captured input per API', () => {
+it('replays a synthetic v2 report with one captured input per API', ({ task }) => {
   expect(report.schemaVersion).toBe(2)
   expect(report.synthetic).toBe(true)
   expect(['USD', 'JPY']).toContain(report.currency)
-  checkRawInputs(report.scenarios)
+  task.meta.replayIssue = captureIssue(report.scenarios)
+  expect(task.meta.replayIssue).toBeUndefined()
 })
 
 type Scenario = { scenario: string; apiVersion: string; workaroundX100: boolean }
 
-function checkScenarios(rows: Scenario[]) {
+function scenarioIssue(rows: Scenario[]) {
   // A replay of only the supplied rows would silently skip a missing case.
   const required = [
     ['Before upgrade', '2027-01', true],
@@ -43,13 +51,18 @@ function checkScenarios(rows: Scenario[]) {
     ['Remove ×100 only', '2027-01', false],
     ['Complete migration', '2027-04', false],
   ] as const
-  const actual = rows.map(row => [row.scenario, row.apiVersion, row.workaroundX100])
-  expect(actual).toHaveLength(required.length)
-  for (const scenario of required) expect(actual).toContainEqual(scenario)
+  if (rows.length !== required.length) return 'wrong-row-count'
+  for (const [scenario, version, multiply] of required) {
+    const present = rows.some(row =>
+      row.scenario === scenario && row.apiVersion === version && row.workaroundX100 === multiply,
+    )
+    if (!present) return 'missing-scenario'
+  }
 }
 
-it('requires each named API and workaround combination exactly once', () => {
-  checkScenarios(report.scenarios)
+it('requires each named API and workaround combination exactly once', ({ task }) => {
+  task.meta.replayIssue = scenarioIssue(report.scenarios)
+  expect(task.meta.replayIssue).toBeUndefined()
 })
 
 it.each(report.scenarios)(`$scenario ($apiVersion) reads $interpretedAmount ${report.currency}`, row => {
@@ -71,7 +84,7 @@ const remove = { scenario: 'Remove ×100 only', apiVersion: '2027-01', workaroun
 const complete = { scenario: 'Complete migration', apiVersion: '2027-04', workaroundX100: false }
 
 it('accepts a complete report in a different order', () => {
-  checkScenarios([complete, remove, before, upgrade])
+  expect(scenarioIssue([complete, remove, before, upgrade])).toBeUndefined()
 })
 
 it.each([
@@ -82,7 +95,7 @@ it.each([
   ['a wrong API', [before, upgrade, remove, { ...complete, apiVersion: '2027-01' }]],
   ['a wrong switch', [before, upgrade, remove, { ...complete, workaroundX100: true }]],
 ] satisfies [string, Scenario[]][])('rejects %s in the scenario list', (_, rows) => {
-  expect(() => checkScenarios(rows)).toThrow(chai.AssertionError)
+  expect(scenarioIssue(rows)).toBe(rows.length === 4 ? 'missing-scenario' : 'wrong-row-count')
 })
 
 it('rejects non-string money before any conversion', () => {
@@ -102,6 +115,6 @@ it('limits inputs to 12 whole digits while allowing exact 14-digit products', ()
 
 it.each(['2027-01', '2027-04'])('rejects conflicting captures for %s in either order', apiVersion => {
   const rows = ['0.1', '0.2'].map(rawAmount => ({ apiVersion, rawAmount }))
-  expect(() => checkRawInputs(rows)).toThrow(`Inconsistent raw amount for ${apiVersion}`)
-  expect(() => checkRawInputs(rows.reverse())).toThrow(`Inconsistent raw amount for ${apiVersion}`)
+  expect(captureIssue(rows)).toBe(`conflicting-input-${apiVersion}`)
+  expect(captureIssue(rows.reverse())).toBe(`conflicting-input-${apiVersion}`)
 })

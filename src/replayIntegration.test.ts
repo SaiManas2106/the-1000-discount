@@ -17,8 +17,11 @@ it('replays a shuffled export and rejects missing, duplicate or conflicting capt
     shuffled: [...rows].reverse(),
     missing,
     duplicate: [...missing, ...rows.slice(0, 1)],
+    // A truthy string can reproduce the right amount while violating the boolean contract.
+    stringFlag: rows.map(row => row.workaroundX100 ? { ...row, workaroundX100: 'true' } : row),
     // Same numbers and verdicts, but the two old rows no longer share one raw string.
     conflicting: rows.map(row => row.scenario === 'Before upgrade' ? { ...row, rawAmount: '0.10' } : row),
+    conflictingNew: rows.map(row => row.scenario === 'Complete migration' ? { ...row, rawAmount: '10.00' } : row),
   }
   for (const [name, scenarios] of Object.entries(cases)) {
     const dir = join(root, name)
@@ -36,23 +39,23 @@ it('replays a shuffled export and rejects missing, duplicate or conflicting capt
   expect(run.signal, run.stderr).toBeNull()
   const results: JsonTestResults = JSON.parse(readFileSync(join(root, 'results.json'), 'utf8'))
   expect(results.testResults).toHaveLength(Object.keys(cases).length)
-  const guard = 'requires each named API and workaround combination exactly once'
   const outcomes = results.testResults.map(suite => {
     const name = basename(dirname(suite.name))
-    const failures = suite.assertionResults.filter(test => test.status !== 'passed')
-    expect(suite.assertionResults.some(test => test.title === guard), name).toBe(true)
+    expect(suite.message, name).toBeFalsy()
+    expect(suite.assertionResults.length, name).toBeGreaterThan(0)
     expect(suite.status, name).toBe(name === 'shuffled' ? 'passed' : 'failed')
-    return [name, failures.map(test => [test.title, test.failureMessages?.join('\n')])]
+    const failures = suite.assertionResults.filter(test => test.status !== 'passed')
+    return [name, failures.map(test => test.meta.replayIssue)]
   })
 
-  // A launch or import error must never count as detecting a damaged report.
-  const rejected = [[guard, expect.stringContaining('AssertionError')]]
+  // An unrelated failure has no rejection code and must never count as catching a damaged report.
   expect(Object.fromEntries(outcomes)).toEqual({
     shuffled: [],
-    missing: rejected,
-    duplicate: rejected,
-    conflicting: [['replays a synthetic v2 report with one captured input per API',
-      expect.stringContaining('Inconsistent raw amount for 2027-01')]],
+    missing: ['wrong-row-count'],
+    duplicate: ['missing-scenario'],
+    stringFlag: ['missing-scenario'],
+    conflicting: ['conflicting-input-2027-01'],
+    conflictingNew: ['conflicting-input-2027-04'],
   })
   expect(run.status).toBe(1)
 })
