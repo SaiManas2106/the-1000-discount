@@ -1,0 +1,2 @@
+# Keep the exported JSON and bundled page consistent across Git checkout settings.
+* text=auto eol=lf

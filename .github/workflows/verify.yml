@@ -1,0 +1,38 @@
+name: Verify clean checkouts
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test and build on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Check the offline file and print its checksum
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem dist -Recurse -File)
+          if ($files.Count -ne 1 -or $files[0].Name -ne 'index.html') {
+            throw 'Expected a single offline index.html'
+          }
+          (Get-FileHash dist/index.html -Algorithm SHA256).Hash
