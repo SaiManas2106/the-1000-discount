@@ -134,7 +134,7 @@ Try these synthetic inputs in either USD or JPY. With a positive expectation, ea
 
 The standalone example requires exactly one row for each combination of API version and ×100 setting, with the corresponding scenario name. Counting four rows alone would let a duplicate replace a missing scenario. The example tests shuffled, missing, extra, duplicate and mislabeled rows.
 
-The [integration test](src/replayIntegration.test.ts) also runs unchanged copies of the example against four temporary JSON files. A reordered export must pass. A missing row, a duplicate in its place and two spellings of the same captured value (`0.1` and `0.10`) must each fail for the expected reason. This catches a validator that works in isolation but never runs on the imported report.
+The [integration test](src/replayIntegration.test.ts) runs unchanged copies of the example against six temporary JSON files. A reordered export must pass. The other five contain a missing row, a duplicate, a string in place of a boolean or inconsistent raw text for either API. The example records a rejection code in Vitest’s test metadata. This lets the integration test distinguish the expected rejection from an unrelated failure even if test names and error messages change.
 
 The replay checks synthetic version 2 reports in USD or JPY. Both rows for one API must use the same raw string, including trailing zeros. Money fields must be decimal strings. Inputs allow up to 12 whole digits and computed amounts allow up to 14 after scaling. The replay checks the readings, gaps and verdicts. The pattern identifier, explanation and input origins are outside the standalone check. The lab tests those separately.
 
@@ -148,7 +148,9 @@ To try a different synthetic case, save a new USD or JPY migration report alongs
 
 ### What ran in WebAssembly
 
-The [local experiment](verification/shopify/README.md) compiled the same [money reader](src/money.ts) for USD and JPY with the workaround on and off. Shopify’s Function Runner reproduced 12 synthetic readings, including the $990.00 gap and a $0.000001 difference. It also rejected an empty discount list, a percentage and a wrong-currency amount without returning a reading.
+The [local experiment](verification/shopify/README.md) compiled the same [money reader](src/money.ts) for USD and JPY with the workaround on and off. Shopify’s Function Runner reproduced 16 synthetic readings, including the $990.00 gap and a $0.000001 difference. It also rejected an empty discount list, a percentage and a wrong-currency amount without returning a reading.
+
+**Why fix the cart target in advance?** The same USD reading of `10.000001` misses a `10.00` target and matches a `10.000001` target. Changing the expectation can make a failing case pass without correcting the reader. The experiment keeps those two synthetic carts separate by compiling each distinct currency, target and workaround combination into its own module.
 
 Shopify’s test helper checked the [query](verification/shopify/input.graphql), adapted inputs and expected outputs against its **2026-07 cart validation schema**. The API labels describe synthetic inputs from the change notice. No live Function, 2027-04 schema or Shopify CLI app command was tested. The [offline tests](src/runnerEvidence.test.ts) compare the reports and adapter with the recorded outputs. Regenerating the evidence is optional.
 
@@ -162,7 +164,7 @@ Select **Download regression report** below the receipt to save the current synt
 
 ## Design and test coverage
 
-- [Money](src/money.ts) separates the versioned samples from interpretation. The pure interpreter requires a fixed value tagged `__typename: "MoneyV2"`, a USD or JPY `currencyCode` and a decimal string `amount`. Missing values, percentages, unsupported currencies and JavaScript numbers are rejected.
+- [Money](src/money.ts) separates the versioned samples from interpretation. The pure interpreter requires a fixed value tagged `__typename: "MoneyV2"`, a USD or JPY `currencyCode` and a decimal string `amount`. Missing values, percentages, unsupported currencies and JavaScript numbers are rejected. The workaround requires a boolean even when called from JavaScript. Passing the string `"false"` returns an error because treating it as truthy would apply ×100.
 - The parser bounds input length before conversion. It scales the digits to integer millionths using `bigint`. Multiplication, comparison and display preserve all significant digits, including fractions of a yen or a cent. The input bound does not cap the computed product. These are lab limits, with no currency conversion or checkout rounding.
 - [Money tests](src/money.test.ts) specify all eight readings independently, including the stale multiplier. A 104-case sweep uses powers of ten to check all supported digit widths and the first rejected widths. Tests also cover explicit zero, sub-cent differences, adjacent values beyond safe integer precision, inherited fields, malformed inputs in both fields and a 100,000-character string.
 - [Independent numerical tests](src/numerical.test.ts) shift decimal digits and group them manually to predict results without calling the production parser, multiplier or formatter for expected values. The deterministic sweep covers 512 raw strings × two currencies × two switch states × two expectations, or 4,096 valid readings. A further 2,048 checks insert forbidden characters in either field. These are cases inside five Vitest tests, with no external service, random seed or extra command.
