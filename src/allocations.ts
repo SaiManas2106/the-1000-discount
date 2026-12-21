@@ -1,6 +1,6 @@
 import { parseDecimal } from './money'
 
-type Line = {
+export type Line = {
   id: string
   discountAllocations: { id: string; amount: string }[]
 }

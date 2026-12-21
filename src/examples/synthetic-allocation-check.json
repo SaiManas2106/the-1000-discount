@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "example": "allocation-cancellation",
+  "currency": "USD",
+  "description": "Synthetic allocations visible to a Function. No customer is charged. Differences are visible minus expected.",
+  "generator": {
+    "componentA": "3.00",
+    "componentB": "2.00",
+    "splitAmount": "5.00",
+    "increasedComponent": null
+  },
+  "expectedByLine": {
+    "bundle": "5.00",
+    "split-a": "5.00",
+    "split-b": "0.00"
+  },
+  "expectedTotal": "10.00",
+  "2027-01": {
+    "lines": [
+      {
+        "id": "bundle",
+        "discountAllocations": [],
+        "amount": "0.00",
+        "difference": "-5.00"
+      },
+      {
+        "id": "split-a",
+        "discountAllocations": [
+          {
+            "id": "offer",
+            "amount": "5.00"
+          }
+        ],
+        "amount": "5.00",
+        "difference": "0.00"
+      },
+      {
+        "id": "split-b",
+        "discountAllocations": [
+          {
+            "id": "offer",
+            "amount": "5.00"
+          }
+        ],
+        "amount": "5.00",
+        "difference": "+5.00"
+      }
+    ],
+    "total": "10.00",
+    "difference": "0.00",
+    "totalMatches": true,
+    "linesMatch": false
+  },
+  "2027-04": {
+    "lines": [
+      {
+        "id": "bundle",
+        "discountAllocations": [
+          {
+            "id": "component-a",
+            "amount": "3.00"
+          },
+          {
+            "id": "component-b",
+            "amount": "2.00"
+          }
+        ],
+        "amount": "5.00",
+        "difference": "0.00"
+      },
+      {
+        "id": "split-a",
+        "discountAllocations": [
+          {
+            "id": "offer",
+            "amount": "5.00"
+          }
+        ],
+        "amount": "5.00",
+        "difference": "0.00"
+      },
+      {
+        "id": "split-b",
+        "discountAllocations": [],
+        "amount": "0.00",
+        "difference": "0.00"
+      }
+    ],
+    "total": "10.00",
+    "difference": "0.00",
+    "totalMatches": true,
+    "linesMatch": true
+  }
+}
