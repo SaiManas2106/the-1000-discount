@@ -3,23 +3,20 @@ import {
   Check, ChevronDown, CircleAlert, Info, PencilLine, RotateCcw, SlidersHorizontal, Terminal,
 } from 'lucide-react'
 import { AmountField } from './AmountField'
+import { createDrafts, editDraft } from './drafts'
 import { MigrationComparison } from './MigrationComparison'
 import { PrecisionComparison } from './PrecisionComparison'
 import { ReportDownload } from './ReportDownload'
-import type { Amounts, InputOrigin, InputOrigins } from './migration'
+import type { Amounts, InputOrigin } from './migration'
 import { customPresets } from './examples/custom'
-import { example, formatMoney, interpret, type Currency, type Reading, type Version } from './money'
+import { formatMoney, interpret, type Currency, type Reading, type Version } from './money'
 import { regressionReport } from './report'
-
-type Edits = Partial<Record<keyof Amounts, { text: string; origin: InputOrigin }>>
-type Draft = Record<Currency, Edits>
-const sampleOrigin = { source: 'sample' } as const
 
 export function MoneyDemo() {
   const [version, setVersion] = useState<Version>('2027-01')
   const [currency, setCurrency] = useState<Currency>('USD')
   const [workaround, setWorkaround] = useState(true)
-  const [draft, setDraft] = useState<Draft>({ USD: {}, JPY: {} })
+  const [drafts, setDrafts] = useState(createDrafts)
   const [customOpen, setCustomOpen] = useState(false)
   const [comparisonOpen, setComparisonOpen] = useState(false)
   const reportArea = useRef<HTMLDivElement>(null)
@@ -28,38 +25,21 @@ export function MoneyDemo() {
     setVersion('2027-01')
     setCurrency('USD')
     setWorkaround(true)
-    setDraft({ USD: {}, JPY: {} })
+    setDrafts(createDrafts())
     setCustomOpen(false)
     setComparisonOpen(false)
   }
 
-  const sample = example(currency, version)
-  const edits = draft[currency]
-  const amounts: Amounts = {
-    '2027-01': edits['2027-01']?.text ?? example(currency, '2027-01').value.amount,
-    '2027-04': edits['2027-04']?.text ?? example(currency, '2027-04').value.amount,
-    expected: edits.expected?.text ?? sample.expected,
-  }
-  const origins: InputOrigins = {
-    '2027-01': edits['2027-01']?.origin ?? sampleOrigin,
-    '2027-04': edits['2027-04']?.origin ?? sampleOrigin,
-    expected: edits.expected?.origin ?? sampleOrigin,
-  }
+  const { amounts, origins } = drafts[currency]
   const raw = amounts[version]
   const expected = amounts.expected
-  const reading = interpret({ ...sample.value, amount: raw }, expected, workaround)
+  const reading = interpret({ __typename: 'MoneyV2', currencyCode: currency, amount: raw }, expected, workaround)
   const rawOrigin = origins[version]
   const activePreset = rawOrigin.source === 'preset' && origins.expected.source === 'preset'
     && rawOrigin.preset === origins.expected.preset ? rawOrigin.preset : undefined
 
-  function edit(code: Currency, changes: Partial<Amounts>, origin: InputOrigin = { source: 'manual' }) {
-    // A retyped sample still came from the editor. Record its origin with its value.
-    const updates: Edits = {}
-    for (const key of ['2027-01', '2027-04', 'expected'] as const) {
-      const text = changes[key]
-      if (text !== undefined) updates[key] = { text, origin }
-    }
-    setDraft(previous => ({ ...previous, [code]: { ...previous[code], ...updates } }))
+  function edit(code: Currency, changes: Partial<Amounts>, origin?: InputOrigin) {
+    setDrafts(previous => editDraft(previous, code, changes, origin))
   }
 
   function loadPreset(preset: typeof customPresets[number], button: HTMLButtonElement) {
