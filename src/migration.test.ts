@@ -44,6 +44,23 @@ describe('synthetic migration comparison', () => {
       ])
   })
 
+  it.each(['USD', 'JPY'] as const)('shows the gap between adjacent ×100 readings in %s', currency => {
+    const amounts = { '2027-01': '0.120000', '2027-04': '12.000001', expected: '12.000001' }
+    // The closest allowed raw values straddle the target. Scaling never rounds either one.
+    for (const [raw, interpreted, difference] of [
+      ['0.120000', 12_000_000n, 1n],
+      ['0.120001', 12_000_100n, 99n],
+    ] as const) {
+      const result = compareMigration(currency, { ...amounts, '2027-01': raw })
+      if (!result.ok) throw new Error('Expected valid captures')
+      expect(result.pattern).toBe('complete-only')
+      expect(result.rows[0]?.reading).toMatchObject({ raw, interpreted, difference, match: false })
+      expect(result.rows[3]?.reading).toMatchObject({ interpreted: 12_000_001n, difference: 0n, match: true })
+    }
+    expect(compareMigration(currency, { ...amounts, '2027-01': '0.12000001' }))
+      .toEqual({ ok: false, errors: { '2027-01': expect.any(String) } })
+  })
+
   it('keeps every digit at the upper bound without clipping the product', () => {
     const result = compareMigration('USD', {
       '2027-01': '0', '2027-04': '999999999999.999999', expected: '999999999999.999998',
