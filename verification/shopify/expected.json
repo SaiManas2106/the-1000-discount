@@ -1,0 +1,262 @@
+[
+  {
+    "label": "usd-2027-01-on",
+    "currency": "USD",
+    "raw": "0.1",
+    "amount": "10.00",
+    "gap": "0.00",
+    "match": true,
+    "output": {
+      "operations": []
+    }
+  },
+  {
+    "label": "usd-2027-04-on",
+    "currency": "USD",
+    "raw": "10.0",
+    "amount": "1000.00",
+    "gap": "990.00",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic USD reading 1000.00 differs from 10.00 by 990.00"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "usd-2027-01-off",
+    "currency": "USD",
+    "raw": "0.1",
+    "amount": "0.10",
+    "gap": "9.90",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic USD reading 0.10 differs from 10.00 by 9.90"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "usd-2027-04-off",
+    "currency": "USD",
+    "raw": "10.0",
+    "amount": "10.00",
+    "gap": "0.00",
+    "match": true,
+    "output": {
+      "operations": []
+    }
+  },
+  {
+    "label": "jpy-2027-01-on",
+    "currency": "JPY",
+    "raw": "10.0",
+    "amount": "1000",
+    "gap": "0",
+    "match": true,
+    "output": {
+      "operations": []
+    }
+  },
+  {
+    "label": "jpy-2027-04-on",
+    "currency": "JPY",
+    "raw": "1000",
+    "amount": "100000",
+    "gap": "99000",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic JPY reading 100000 differs from 1000 by 99000"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "jpy-2027-01-off",
+    "currency": "JPY",
+    "raw": "10.0",
+    "amount": "10",
+    "gap": "990",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic JPY reading 10 differs from 1000 by 990"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "jpy-2027-04-off",
+    "currency": "JPY",
+    "raw": "1000",
+    "amount": "1000",
+    "gap": "0",
+    "match": true,
+    "output": {
+      "operations": []
+    }
+  },
+  {
+    "label": "one-millionth-2027-01-on",
+    "currency": "USD",
+    "raw": "0.1",
+    "amount": "10.00",
+    "gap": "0.00",
+    "match": true,
+    "output": {
+      "operations": []
+    }
+  },
+  {
+    "label": "one-millionth-2027-04-on",
+    "currency": "USD",
+    "raw": "10.000001",
+    "amount": "1000.0001",
+    "gap": "990.0001",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic USD reading 1000.0001 differs from 10.00 by 990.0001"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "one-millionth-2027-01-off",
+    "currency": "USD",
+    "raw": "0.1",
+    "amount": "0.10",
+    "gap": "9.90",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic USD reading 0.10 differs from 10.00 by 9.90"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "one-millionth-2027-04-off",
+    "currency": "USD",
+    "raw": "10.000001",
+    "amount": "10.000001",
+    "gap": "0.000001",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic USD reading 10.000001 differs from 10.00 by 0.000001"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "empty-list",
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Expected one fixed USD amount"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "percentage",
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Expected one fixed USD amount"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "wrong-currency",
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Expected one fixed USD amount"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

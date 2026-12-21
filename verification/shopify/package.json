@@ -1,0 +1,12 @@
+{
+  "name": "synthetic-discount-wasm-check",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "verify": "node verify.mjs" },
+  "devDependencies": {
+    "@shopify/shopify-function-test-helpers": "1.1.1",
+    "esbuild": "0.28.2",
+    "graphql": "16.15.0"
+  }
+}

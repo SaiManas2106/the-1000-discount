@@ -1,0 +1,13 @@
+query SyntheticDiscount {
+  cart {
+    discountApplications {
+      value {
+        __typename
+        ... on MoneyV2 {
+          amount
+          currencyCode
+        }
+      }
+    }
+  }
+}

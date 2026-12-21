@@ -1,0 +1,5 @@
+package lab:validation;
+
+world lab {
+  export cart-validations-generate-run: func();
+}
