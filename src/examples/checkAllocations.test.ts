@@ -1,6 +1,12 @@
 import { chai, expect, it } from 'vitest'
 import report from './synthetic-allocation-check.json'
 
+declare module 'vitest' {
+  interface TaskMeta {
+    allocationIssue?: '2027-01' | '2027-04'
+  }
+}
+
 // Keep this test and its JSON together. All amounts are synthetic internal readings.
 const limit = 999_999_999_999_999_999n
 const lineIds = ['bundle', 'split-a', 'split-b'] as const
@@ -80,7 +86,7 @@ function findIssues(expected: Cart, actual: Cart) {
   return issues
 }
 
-it('checks every allocation even when totals and line amounts match', () => {
+it('checks every allocation even when totals and line amounts match', ({ task }) => {
   expect(report).toMatchObject({
     schemaVersion: 2, synthetic: true, example: 'allocation-cancellation', currency: 'USD',
   })
@@ -119,8 +125,14 @@ it('checks every allocation even when totals and line amounts match', () => {
     const required = applyEdits(api === '2027-01' ? legacy : expected, snapshot.edits)
     const issues = findIssues(expected, required)
     expect(Array.isArray(snapshot.issues)).toBe(true)
-    expect(snapshot.issues).toHaveLength(issues.length)
-    for (const issue of issues) expect(snapshot.issues).toContainEqual(issue)
+    // Identify this disagreement for callers without relying on assertion wording.
+    try {
+      expect(snapshot.issues).toHaveLength(issues.length)
+      for (const issue of issues) expect(snapshot.issues).toContainEqual(issue)
+    } catch (error) {
+      if (error instanceof chai.AssertionError) task.meta.allocationIssue = api
+      throw error
+    }
     expect(snapshot.allocationsMatch).toBe(issues.length === 0)
     expect(snapshot.explanation).toEqual(expect.stringMatching(/\S/))
 
