@@ -54,7 +54,7 @@
 .allocation-verdicts {
   margin: 16px 0 24px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 .allocation-verdicts > div { padding: 13px 15px; border-radius: 10px; font-size: 0.95rem; font-weight: 570; }
@@ -102,9 +102,14 @@
   .allocation-controls .fields > div { display: block; }
   .allocation-controls .fields input { margin-top: 6px; }
 }
-@container (max-width: 425px) {
+@container (max-width: 540px) {
   .allocation-verdicts { gap: 8px; margin-bottom: 16px; }
   .allocation-verdicts > div { padding: 10px; flex-direction: column; align-items: flex-start; gap: 5px; }
+}
+@container (max-width: 530px) {
+  .allocation-results { display: flex; flex-direction: column; }
+  .allocation-results h3, .allocation-results .allocation-verdicts { order: -2; }
+  .allocation-results .allocation-insight { order: -1; margin: 0 0 14px; }
 }
 /* Keep all digits and header associations on small screens and for long custom amounts. */
 @container (max-width: 530px) {
@@ -136,4 +141,88 @@
 @media (forced-colors: active) {
   .allocation-modes button[aria-pressed=true] { text-decoration: underline; border: 3px solid Highlight; }
   .allocation-verdicts > div { border: 1px solid CanvasText; }
+}
+
+/* The editor occupies the generator column so comparisons stay in view. */
+.editor-switch {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  margin-bottom: 20px;
+  padding: 4px;
+  gap: 5px;
+  border-radius: 11px;
+  background: #e2e8fc;
+}
+.editor-switch button, .editor-actions button, .slot-action {
+  min-height: 38px;
+  font-size: 0.87rem;
+  font-weight: 650;
+  border-radius: 8px;
+  color: #2346bc;
+}
+.editor-switch button { padding: 5px; line-height: 1.3; }
+.editor-switch [aria-pressed=true] {
+  background: white;
+  color: #182345;
+  box-shadow: 0 1px 5px #15255820;
+}
+.editor-selectors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0 11px;
+}
+.editor-selectors label, .editor-slot strong { font-weight: 630; font-size: 0.9rem; }
+.editor-selectors select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 7px;
+  border: 1px solid #aeb3be;
+  border-radius: 8px;
+  font: 550 1rem 'DM Sans', Arial, sans-serif;
+  color: var(--ink);
+  background: white;
+  height: 42px;
+}
+.editor-slot { border-block-start: 1px solid #d4dcef; padding: 10px 0; position: relative; }
+.editor-slot .fields, .editor-slot .fields > div { display: block; margin: 0; }
+.editor-slot .fields input { margin-top: 6px; }
+.editor-slot label, .editor-slot strong { display: block; margin-right: 89px; }
+.editor-slot .origin, .editor-slot strong + span {
+  display: block;
+  margin: 1px 90px 0 0;
+  padding: 0;
+  font-size: 0.8rem;
+  background: none;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.editor-actions, .editor-actions button, .slot-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.slot-action { position: absolute; top: 10px; right: 0; min-width: 66px; padding: 0 5px; }
+.editor-actions { gap: 7px; flex-wrap: wrap; margin-top: 14px; }
+.editor-actions button { padding: 6px 10px; border: 1px solid #b7c5ef; background: white; flex: 1 1 auto; }
+.editor-actions button:has(svg):enabled { background: var(--blue); border-color: var(--blue); color: white; }
+.editor-actions button:has(svg) { width: 100%; }
+.allocation-controls button:disabled { color: #606979; cursor: not-allowed; }
+.allocation-controls button:enabled:hover { text-decoration: underline; text-underline-offset: 3px; }
+.allocation-editor #edit-format, .allocation-editor .editor-help, .allocation-lab .draft-note { font-size: 0.82rem; }
+.allocation-editor #edit-format { margin-top: 1px; }
+.edit-alert { display: block; color: var(--red); text-decoration: underline; font-weight: 600; margin-top: 8px; }
+.allocation-issues { margin-top: 10px; font-size: 0.9rem; overflow-wrap: anywhere; }
+.allocation-issues summary { cursor: pointer; color: #2047ca; font-weight: 640; }
+.allocation-issues ul { padding-left: 20px; margin: 8px 0; }
+.allocation-other { overflow-wrap: anywhere; }
+@container (max-width: 310px) {
+  .allocation-verdicts > div { padding: 8px 6px; font-size: 0.84rem; }
+  .allocation-verdicts strong { font-size: 0.9rem; }
+  .editor-switch button { font-size: 0.81rem; }
+}
+@media (forced-colors: active) {
+  .editor-switch button[aria-pressed=true] { border: 2px solid Highlight; text-decoration: underline; }
 }
