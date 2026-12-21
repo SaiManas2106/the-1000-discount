@@ -11,9 +11,9 @@ declare module 'vitest' {
 // RegExp.exec would silently turn a JSON number or a single-item array into text.
 // Only computed amounts can have two extra whole digits after scaling.
 function millionths(decimal: unknown, kind: 'input' | 'result' = 'input') {
-  if (typeof decimal !== 'string') throw new Error('Expected a decimal string')
+  if (typeof decimal !== 'string') throw new TypeError('Expected a decimal string')
   const parts = /^(0|[1-9][0-9]{0,13})(?:\.([0-9]{1,6}))?$/.exec(decimal)
-  if (!parts?.[1] || (kind === 'input' && parts[1].length > 12)) throw new Error('Invalid report amount')
+  if (!parts?.[1] || (kind === 'input' && parts[1].length > 12)) throw new RangeError('Invalid report amount')
   return BigInt(parts[1] + (parts[2] ?? '').padEnd(6, '0'))
 }
 
@@ -100,16 +100,16 @@ it.each([
 
 it('rejects non-string money before any conversion', () => {
   for (const value of [0, 0.1, ['0.1'], null, undefined, true, {}]) {
-    expect(() => millionths(value)).toThrow('Expected a decimal string')
-    expect(() => millionths(value, 'result')).toThrow('Expected a decimal string')
+    expect(() => millionths(value)).toThrow(TypeError)
+    expect(() => millionths(value, 'result')).toThrow(TypeError)
   }
 })
 
 it('limits inputs to 12 whole digits while allowing exact 14-digit products', () => {
   expect(millionths('999999999999.999999') * 100n).toBe(millionths('99999999999999.9999', 'result'))
-  expect(() => millionths('1000000000000')).toThrow('Invalid report amount')
+  expect(() => millionths('1000000000000')).toThrow(RangeError)
   for (const value of ['100000000000000', '0.0000001', '00', '1e2', '1\n', '']) {
-    expect(() => millionths(value, 'result')).toThrow('Invalid report amount')
+    expect(() => millionths(value, 'result')).toThrow(RangeError)
   }
 })
 
