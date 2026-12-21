@@ -14,8 +14,10 @@ function verifyCart(currencyCode: string, amount: string, workaround: boolean) {
 }
 
 it('checks the upgraded reader against the cart independently of the report verdict', () => {
-  const capture = report.scenarios.find(row => row.apiVersion === '2027-04' && !row.workaroundX100)
-  if (!capture) throw new Error('Missing upgraded capture')
+  const [capture, duplicate] = report.scenarios.filter(row =>
+    row.apiVersion === '2027-04' && row.workaroundX100 === false,
+  )
+  if (!capture || duplicate) throw new Error('Expected one upgraded capture with ×100 explicitly off')
   verifyCart(report.currency, capture.rawAmount, false)
 })
 
