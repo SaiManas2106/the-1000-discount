@@ -19,7 +19,7 @@ npm ci
 npm test
 ```
 
-**Test command** — `npm test` runs Vitest once in Node. It needs no browser, store, Shopify CLI or network connection after installation.
+**Test command** — `npm test` runs the full Vitest suite in Node, including an isolated run of the standalone example. It needs no browser, store, Shopify CLI or network connection after installation.
 
 Run `npm run dev` and open the local URL Vite prints. Stop the server with Ctrl+C. If PowerShell blocks the npm script, use `npm.cmd ci`, `npm.cmd test` and `npm.cmd run dev`, or use Command Prompt.
 
@@ -42,7 +42,7 @@ Tab between controls, use the arrow keys in a radio group and press Space to tog
 
 1. Define a synthetic fixed discount and its expected amount in advance. Capture the raw `DiscountApplication.value` money amount for the same test cart on each API independently. Keep the currency and test conditions fixed.
 2. In **Migration comparison**, enter the two raw strings and your expectation. Compare **Before upgrade** with **Complete migration**. Investigate any mismatch before changing the workaround. The middle rows show what each change does on its own.
-3. **Download migration report** and [replay the four cases in Vitest](#use-a-download-in-your-own-vitest-suite). Connect the readers to your code. A passing replay can reproduce a known mismatch. Also require the corrected reader to match your independent expectation before shipping.
+3. **Download migration report** and [replay the four cases in Vitest](#use-a-download-in-your-own-vitest-suite). Connect the readers to your code. A passing replay can reproduce a known mismatch. Before shipping, [check the corrected reader against the cart](src/examples/verifyCart.test.ts) using the currency and amount you chose in advance.
 4. Verify the upgraded Function with your own input query and [Shopify’s testing tools](https://shopify.dev/docs/apps/build/functions/test-debug-functions). The lab cannot check a live Function.
 
 ## Synthetic reference results
@@ -101,6 +101,8 @@ Select **JPY** and **Hidden precision gap** to reproduce these readings.
 
 Only the first reading matches. Change the corrected raw to `12` to see the last row match too. Providing both raw inputs lets the lab detect an unexpected value after an upgrade. It never derives one input from the other.
 
+**A limit you can reproduce.** Select **Hidden precision gap** again and change only the expectation to `12.000001`. Now the last row matches and the first misses by `0.000001`. In this lab the smallest raw step is `0.000001`, so ×100 readings advance by `0.0001`. The two nearest old inputs, `0.120000` and `0.120001`, give `12` and `12.0001`. The exact input `0.12000001` exceeds the lab’s six-place limit. This limit applies to both currencies and makes no assumption about Shopify’s storage precision.
+
 **Download migration report** saves one synthetic JSON file with the shared currency, expected string and four scenarios. Each includes the API, raw string, workaround, exact reading, absolute difference and verdict. Version 2 adds the `pattern` identifier, the on-screen `explanation` and `inputOrigins` for `2027-01`, `2027-04` and `expected`. Each origin records its `source` (`sample`, `manual` or `preset`). Preset values also carry the button name in `preset`. The separate single-reading report stays at version 1.
 
 Invalid input in any of the three fields hides the table and blocks the migration download. The separate receipt can still report a valid active case if only the other API’s input is invalid. All results describe the supplied data and cannot establish that a live Function is safe to upgrade.
@@ -128,7 +130,9 @@ Try these synthetic inputs in either USD or JPY. With a positive expectation, ea
 
 [This working example](src/examples/replayMigration.test.ts) imports the [default USD migration download](src/examples/synthetic-migration-USD.json). It runs as part of `npm test`. A separate interface test checks the saved file against a fresh export.
 
-The standalone example requires exactly one row for each combination of API version and ×100 setting, with the corresponding scenario name. Counting four rows alone would let a duplicate replace a missing scenario. The suite tests this guard directly with shuffled rows, missing and extra rows, a duplicate substitution, and incorrect names, API versions and switch settings.
+The standalone example requires exactly one row for each combination of API version and ×100 setting, with the corresponding scenario name. Counting four rows alone would let a duplicate replace a missing scenario. The example tests shuffled, missing, extra, duplicate and mislabeled rows.
+
+The [integration test](src/replayIntegration.test.ts) also runs unchanged copies of the example against four temporary JSON files. A reordered export must pass. A missing row, a duplicate in its place and two spellings of the same captured value (`0.1` and `0.10`) must each fail for the expected reason. This catches a validator that works in isolation but never runs on the imported report.
 
 The replay checks synthetic version 2 reports in USD or JPY. Both rows for one API must use the same raw string, including trailing zeros. Money fields must be decimal strings. Inputs allow up to 12 whole digits and computed amounts allow up to 14 after scaling. The replay checks the readings, gaps and verdicts. The pattern identifier, explanation and input origins are outside the standalone check. The lab tests those separately.
 
@@ -137,6 +141,8 @@ The replay checks synthetic version 2 reports in USD or JPY. Both rows for one A
 3. Replace the sample readers with adapters to your own discount logic. Each takes the raw decimal string and returns an integer count of millionths as a `bigint`. Each test checks the exact reading, verdict and gap. The stale case passes the test when it reproduces the $990 discrepancy.
 
 To try a different synthetic case, save a new USD or JPY migration report alongside your copy of the test and update the import. Keep the original file in this repository unchanged so the default walkthrough stays reproducible. The example exercises reader logic locally. It does not execute a Shopify Function.
+
+**Does the corrected reader get the right answer?** A [separate test in this repository](src/examples/verifyCart.test.ts) fixes the synthetic cart at USD 10.00 independently of the download. It reads the upgraded raw capture with the lab’s reader and checks both USD and 10,000,000 millionths. It rejects the stale ×100 result, USD 10.000001 and JPY 10. This is the check to adapt to your own reader alongside the replay.
 
 ### Save and reproduce a reading
 
