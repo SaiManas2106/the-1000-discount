@@ -1,0 +1,219 @@
+[
+  {
+    "id": 1,
+    "name": "wrong-multiplier",
+    "file": "src/money.ts",
+    "before": "raw.units * 100n",
+    "after": "raw.units * 10n"
+  },
+  {
+    "id": 2,
+    "name": "numbers-rounded",
+    "file": "src/money.ts",
+    "before": "match: delta === 0n",
+    "after": "match: Number(interpreted) === Number(intended.units)"
+  },
+  {
+    "id": 3,
+    "name": "missing-as-zero",
+    "file": "src/money.ts",
+    "before": "if (value == null || value === '') return { error: 'Enter an amount.' }",
+    "after": "if (value == null || value === '') return { text: '0', units: 0n }"
+  },
+  {
+    "id": 4,
+    "name": "lost-split",
+    "file": "src/allocations.ts",
+    "before": "for (const line of lines) {",
+    "after": "for (const line of lines.slice(0, 1)) {"
+  },
+  {
+    "id": 5,
+    "name": "reset",
+    "file": "src/MoneyDemo.tsx",
+    "before": "setVersion('2027-01')",
+    "after": "setVersion('2027-04')"
+  },
+  {
+    "id": 6,
+    "name": "preset-workaround",
+    "file": "src/MoneyDemo.tsx",
+    "before": "setWorkaround(preset.workaround)",
+    "after": "setWorkaround(!preset.workaround)"
+  },
+  {
+    "id": 7,
+    "name": "incorrect-toggle",
+    "file": "src/MoneyDemo.tsx",
+    "before": "setWorkaround(!workaround)",
+    "after": "setWorkaround(workaround)"
+  },
+  {
+    "id": 8,
+    "name": "cross-version-edit",
+    "file": "src/MoneyDemo.tsx",
+    "before": "edit(currency, { [version]: text })",
+    "after": "edit(currency, { '2027-01': text, '2027-04': text })"
+  },
+  {
+    "id": 9,
+    "name": "allocation-row-swap",
+    "file": "src/AllocationExamples.tsx",
+    "before": "const { lines } = fixture[version]",
+    "after": "const { lines } = fixture[version === '2027-01' ? '2027-04' : '2027-01']"
+  },
+  {
+    "id": 10,
+    "name": "dropped-fractional-yen-report",
+    "file": "src/money.ts",
+    "before": "return whole.toString() + suffix",
+    "after": "return whole.toString() + (currency === 'JPY' ? '' : suffix)"
+  },
+  {
+    "id": 11,
+    "name": "missing-before-guard",
+    "file": "src/migrationAdvice.ts",
+    "before": "if (before && complete) return 'migrate-together'",
+    "after": "if (complete) return 'migrate-together'"
+  },
+  {
+    "id": 12,
+    "name": "count-only-replay",
+    "file": "src/examples/replayMigration.test.ts",
+    "before": "    if (!present) return 'missing-scenario'",
+    "after": "  // Broken guard checks only the row count."
+  },
+  {
+    "id": 13,
+    "name": "omitted-replay-call",
+    "file": "src/examples/replayMigration.test.ts",
+    "before": "  task.meta.replayIssue = scenarioIssue(report.scenarios)",
+    "after": "  // Omitted validation on the imported report."
+  },
+  {
+    "id": 14,
+    "name": "normalised-raw-capture",
+    "file": "src/examples/replayMigration.test.ts",
+    "before": "inputs.get(apiVersion) !== rawAmount",
+    "after": "millionths(inputs.get(apiVersion)) !== millionths(rawAmount)"
+  },
+  {
+    "id": 15,
+    "name": "missing-cart-currency",
+    "file": "src/examples/verifyCart.test.ts",
+    "before": "ok: true, currency: cart.currency, interpreted: cart.millionths",
+    "after": "ok: true, interpreted: cart.millionths"
+  },
+  {
+    "id": 16,
+    "name": "ignore-cleared-draft",
+    "file": "src/drafts.ts",
+    "before": "if (text === undefined) continue",
+    "after": "if (!text) continue"
+  },
+  {
+    "id": 17,
+    "name": "stale-speech",
+    "file": "src/ReadingStatus.tsx",
+    "before": "return () => window.clearTimeout(timer)",
+    "after": "// Leave earlier announcements queued."
+  },
+  {
+    "id": 18,
+    "name": "accept-wrong-currency",
+    "file": "verification/shopify/adapter.ts",
+    "before": "if (!result.ok || result.currency !== currency)",
+    "after": "if (!result.ok)"
+  },
+  {
+    "id": 19,
+    "name": "truthy-string",
+    "file": "src/money.ts",
+    "before": "if (typeof workaround !== 'boolean')",
+    "after": "if (workaround == null)"
+  },
+  {
+    "id": 20,
+    "name": "wrong-replay-reason",
+    "file": "src/examples/replayMigration.test.ts",
+    "before": "if (!present) return 'missing-scenario'",
+    "after": "if (!present) return 'wrong-row-count'"
+  },
+  {
+    "id": 21,
+    "name": "reuse-wrong-target",
+    "file": "verification/shopify/moduleCache.ts",
+    "before": "const key = JSON.stringify(define)",
+    "after": "const key = JSON.stringify([currency, multiply])"
+  },
+  {
+    "id": 22,
+    "name": "trust-total",
+    "file": "src/allocationCheck.ts",
+    "before": "totalMatches: total === expected, linesMatch,",
+    "after": "totalMatches: total === expected, linesMatch: total === expected,"
+  },
+  {
+    "id": 23,
+    "name": "move-split",
+    "file": "src/allocationCheck.ts",
+    "before": "const split = a.units + b.units",
+    "after": "const split = a.units + b.units + (breakTie ? 1n : 0n)"
+  },
+  {
+    "id": 24,
+    "name": "lose-sign",
+    "file": "src/allocationCheck.ts",
+    "before": "if (delta < 0n) return '-' + usd(-delta)",
+    "after": "if (delta < 0n) return '+' + usd(-delta)"
+  },
+  {
+    "id": 25,
+    "name": "portable-trust-total",
+    "file": "src/examples/checkAllocations.test.ts",
+    "before": "expect(snapshot.linesMatch).toBe(linesMatch)",
+    "after": "expect(snapshot.linesMatch).toBe(total === expectedTotal)"
+  },
+  {
+    "id": 26,
+    "name": "stuck-generator",
+    "file": "src/AllocationLab.tsx",
+    "before": "onClick={() => setBroken(true)}",
+    "after": "onClick={() => setBroken(false)}"
+  },
+  {
+    "id": 27,
+    "name": "trust-line-sums",
+    "file": "src/allocationCheck.ts",
+    "before": "allocationsMatch: issues.length === 0",
+    "after": "allocationsMatch: comparison.linesMatch"
+  },
+  {
+    "id": 28,
+    "name": "drop-zero",
+    "file": "src/allocationEdits.ts",
+    "before": "if (amount === null) continue",
+    "after": "if (amount === null || amount === '0') continue"
+  },
+  {
+    "id": 29,
+    "name": "reverse-direction",
+    "file": "src/allocationExplanation.ts",
+    "before": "? ' short' : ' over'",
+    "after": "? ' over' : ' short'"
+  },
+  {
+    "id": 30,
+    "name": "cross-api-restore",
+    "file": "src/AllocationLab.tsx",
+    "before": "setEdits({ ...edits, [version]: next })",
+    "after": "setEdits({ ...initialEdits, [version]: next })"
+  },
+  {
+    "id": 31,
+    "name": "ignore-allocation-edits",
+    "file": "src/examples/checkAllocations.test.ts",
+    "before": ": expected, snapshot.edits)",
+    "after": ": expected, [])"
+  }
+]
