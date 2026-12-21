@@ -209,6 +209,83 @@
     }
   },
   {
+    "label": "changed-target-2027-01-on",
+    "currency": "USD",
+    "raw": "0.1",
+    "amount": "10.00",
+    "gap": "0.000001",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic USD reading 10.00 differs from 10.000001 by 0.000001"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "changed-target-2027-04-on",
+    "currency": "USD",
+    "raw": "10.000001",
+    "amount": "1000.0001",
+    "gap": "990.000099",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic USD reading 1000.0001 differs from 10.000001 by 990.000099"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "changed-target-2027-01-off",
+    "currency": "USD",
+    "raw": "0.1",
+    "amount": "0.10",
+    "gap": "9.900001",
+    "match": false,
+    "output": {
+      "operations": [
+        {
+          "validationAdd": {
+            "errors": [
+              {
+                "target": "$.cart",
+                "message": "Synthetic USD reading 0.10 differs from 10.000001 by 9.900001"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "label": "changed-target-2027-04-off",
+    "currency": "USD",
+    "raw": "10.000001",
+    "amount": "10.000001",
+    "gap": "0.00",
+    "match": true,
+    "output": {
+      "operations": []
+    }
+  },
+  {
     "label": "empty-list",
     "output": {
       "operations": [

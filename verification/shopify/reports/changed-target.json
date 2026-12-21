@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "synthetic": true,
+  "description": "Fixed discount migration comparison. Internal Function readings only. No customer is charged.",
+  "currency": "USD",
+  "expectedAmount": "10.000001",
+  "inputOrigins": {
+    "2027-01": {
+      "source": "sample"
+    },
+    "2027-04": {
+      "source": "manual"
+    },
+    "expected": {
+      "source": "manual"
+    }
+  },
+  "pattern": "complete-only",
+  "explanation": "Only the complete migration matches. Check why neither setting worked on 2027-01.",
+  "scenarios": [
+    {
+      "scenario": "Before upgrade",
+      "apiVersion": "2027-01",
+      "workaroundX100": true,
+      "rawAmount": "0.1",
+      "interpretedAmount": "10.00",
+      "absoluteDifference": "0.000001",
+      "match": false
+    },
+    {
+      "scenario": "Upgrade API only",
+      "apiVersion": "2027-04",
+      "workaroundX100": true,
+      "rawAmount": "10.000001",
+      "interpretedAmount": "1000.0001",
+      "absoluteDifference": "990.000099",
+      "match": false
+    },
+    {
+      "scenario": "Remove ×100 only",
+      "apiVersion": "2027-01",
+      "workaroundX100": false,
+      "rawAmount": "0.1",
+      "interpretedAmount": "0.10",
+      "absoluteDifference": "9.900001",
+      "match": false
+    },
+    {
+      "scenario": "Complete migration",
+      "apiVersion": "2027-04",
+      "workaroundX100": false,
+      "rawAmount": "10.000001",
+      "interpretedAmount": "10.000001",
+      "absoluteDifference": "0.00",
+      "match": true
+    }
+  ]
+}

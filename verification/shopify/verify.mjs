@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 import { loadSchema, loadInputQuery, validateTestAssets } from '@shopify/shopify-function-test-helpers'
+import { createModuleCache } from './moduleCache.ts'
 
 const tool = file => resolve('tools', file)
 const schema = await loadSchema(tool('schema.graphql'))
@@ -24,26 +25,20 @@ const cases = [
   ['one-millionth', 'USD', '10.00', '0.1', '10.000001', [
     ['10.00', '0.00'], ['1000.0001', '990.0001'], ['0.10', '9.90'], ['10.000001', '0.000001'],
   ]],
+  ['changed-target', 'USD', '10.000001', '0.1', '10.000001', [
+    ['10.00', '0.000001'], ['1000.0001', '990.000099'], ['0.10', '9.900001'], ['10.000001', '0.00'],
+  ]],
 ]
 
-const binaries = new Map()
-async function compile(currency, target, multiply) {
-  const name = 'out/' + currency + (multiply ? '-on' : '-off')
-  if (binaries.has(name)) return binaries.get(name)
+const binaries = createModuleCache(async (name, define) => {
   await build({
-    entryPoints: ['validation.js'], bundle: true, format: 'esm', outfile: name + '.js',
-    define: {
-      CART_CURRENCY: JSON.stringify(currency),
-      CART_TARGET: JSON.stringify(target),
-      APPLY_WORKAROUND: String(multiply),
-    },
+    entryPoints: ['validation.js'], bundle: true, format: 'esm', outfile: name + '.js', define,
   })
   const file = name + '.wasm'
   execFileSync(tool('javy'), ['build', '-C', 'dynamic', '-C', 'plugin=' + tool('plugin.wasm'),
     '-C', 'wit=lab.wit', '-C', 'wit-world=lab', '-o', file, name + '.js'])
-  binaries.set(name, file)
   return file
-}
+})
 
 function validationError(message) {
   return { operations: [{ validationAdd: { errors: [{ target: '$.cart', message }] } }] }
@@ -86,7 +81,7 @@ for (const [name, currency, target, oldRaw, newRaw, predictions] of cases) {
     assert.equal(row.rawAmount, raw)
     const match = gap === '0' || gap === '0.00'
     assert.deepEqual([row.interpretedAmount, row.absoluteDifference, row.match], [amount, gap, match])
-    const file = await compile(currency, target, multiply)
+    const file = await binaries.get(currency, target, multiply)
     const expected = match ? { operations: [] } :
       validationError('Synthetic ' + currency + ' reading ' + amount + ' differs from ' + target + ' by ' + gap)
     const value = { __typename: 'MoneyV2', currencyCode: report.currency, amount: row.rawAmount }
@@ -98,7 +93,7 @@ for (const [name, currency, target, oldRaw, newRaw, predictions] of cases) {
   }
 }
 
-const usd = await compile('USD', '10.00', false)
+const usd = await binaries.get('USD', '10.00', false)
 for (const [label, discounts] of [
   ['empty-list', []],
   ['percentage', [{ value: { __typename: 'PricingPercentageValue' } }]],
@@ -109,8 +104,8 @@ for (const [label, discounts] of [
   results.push({ label, output: run.output })
   console.log('PASS', label, 'rejected without a reading')
 }
-assert.equal(binaries.size, 4)
-assert.equal(results.length, 15)
+assert.equal(binaries.size, 6)
+assert.equal(results.length, 19)
 writeFileSync('out/verified.json', JSON.stringify(results, null, 2) + '\n')
 assert.deepEqual(results, JSON.parse(readFileSync('expected.json', 'utf8')))
-console.log('PASS. Four compiled modules, 12 report rows and three rejection cases.')
+console.log('PASS. Six compiled modules, 16 report rows and three rejection cases.')
