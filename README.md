@@ -10,7 +10,7 @@ This offline lab checks two independently supplied API inputs against one expect
 
 **[Open the live lab](https://the-1000-discount.samq2106.chatgpt.site/)** · [Download the offline ZIP](https://github.com/SaiManas2106/the-1000-discount/releases/latest/download/the-1000-discount-build.zip) and extract it, then open `index.html`.
 
-**[When correct totals lie](https://the-1000-discount.samq2106.chatgpt.site/#when-correct-totals-lie)** · Both versions report $10.00. The old input puts $5 on the wrong line. [Generate a case and test it by line](#when-correct-totals-lie).
+**[When correct totals lie](https://the-1000-discount.samq2106.chatgpt.site/#when-correct-totals-lie)** · Two wrong lines can add up to $10.00. Even when every line matches, two components can have the wrong amounts. [Swap them and check the IDs](#when-correct-totals-lie).
 
 ## Run from a clean checkout
 
@@ -55,11 +55,29 @@ A passing total can hide two wrong lines. Try the [interactive generator](https:
 
 1. Select **Generate hidden failure**. Enter any two component amounts. The [generator](src/allocationCheck.ts) sets the split amount to their sum. The old input exposes the split twice and hides the bundle. The expected cart counts the bundle once and the split once. The totals agree, even though the old bundle and split B both fail.
 2. Select **Break cancellation by $0.000001**. The split stays fixed while component B increases by one millionth. With the defaults, the old total stays **$10.00** and the expected and corrected totals become **$10.000001**. Switch back to restore the tie. Neither button changes the original fields.
-3. Save **Download cart** and **Download Vitest example** together in a Vitest project, keeping [`synthetic-allocation-check.json`](src/examples/synthetic-allocation-check.json) and [`checkAllocations.test.ts`](src/examples/checkAllocations.test.ts) as their filenames. Run `npx vitest run checkAllocations.test.ts` with Vitest installed. In this repository, `npm test` already includes the default pair.
+3. Choose **Generate hidden failure** again, then **Edit individual allocations → Swap A and B**. On the default 2027-04 bundle, A now shows $2.00 and B shows $3.00. The **Total only** and **By line** checks pass. **By ID** fails. Each amount belongs to a specific component.
+4. Save **Download cart** and **Download Vitest example** together in a Vitest project, keeping [`synthetic-allocation-check.json`](src/examples/synthetic-allocation-check.json) and [`checkAllocations.test.ts`](src/examples/checkAllocations.test.ts) as their filenames. Run `npx vitest run checkAllocations.test.ts` with Vitest installed. In this repository, `npm test` already includes the default pair.
 
 Each component uses the same unsigned decimal format as the money inputs. Their sum must be between `0.000001` and `999999999999.999999` inclusive. A zero sum cannot hide an error. If B is already at the maximum, the extra millionth goes to A. The report preserves both original strings, identifies the increased component and records signed differences at full precision.
 
-The standalone test derives the targets from the inputs, then checks the exact allocation IDs, amounts, line differences, totals and verdicts. It accepts reordering and rejects duplicate or missing lines. A passing test reproduces the predicted failure in the old input. It cannot certify a live cart or infer a general rule for removing duplicates.
+### Test your own synthetic allocations
+
+Select an API and a line in **Edit individual allocations**. Change amounts, add an allocation or remove one. The editor keeps the expected cart fixed. The table shows the selected API first with its signed error (observed minus expected). The explanations use the observed differences. Expand **Allocation differences** when line amounts disagree to see which IDs are affected.
+
+| Try this from the default editor | Total only | By line | By ID |
+| --- | --- | --- | --- |
+| 2027-04 · Bundle · swap the $3 and $2 components | Pass | Pass | Fail |
+| 2027-04 · Split B · add an Offer of `0` | Pass | Pass | Fail |
+| 2027-04 · Split A · change the Offer to `5.000001` | Fail | Fail | Fail |
+| 2027-01 · select **Use expected** | Pass | Pass | Pass |
+
+Use **Restore API** between experiments to clear edits on the selected version. **Use expected** sets all three lines of that version to the target. The two versions have separate edits. **Generator** displays and exports the unedited example. Returning to the editor restores your manual amounts and removals. Changing the generator updates the targets and untouched allocations. **Reset cart** clears both sets of edits and restores the default components.
+
+Each of the three allocation IDs (Component A, Component B and Offer) can appear once per line in this model. Amounts use the same decimal bounds as the components. An empty field blocks the edited report, including when the error is on a different line or API. A link takes you back to that field. Explicit zero keeps the ID present. **Remove** makes it absent. Sums may exceed the single-input bound.
+
+The synthetic allocation report uses schema version 2. It records the target allocations and both API snapshots. Each includes edits keyed by line and allocation ID (original decimal text or `null` for removal), visible allocations, signed differences, three verdicts, a list of issues and an explanation. The [standalone test](src/examples/checkAllocations.test.ts) independently reconstructs the target and both observations, applies the recorded edits and checks the IDs, amounts, issues and verdicts. It accepts reordering and rejects duplicate or missing lines. The lab tests the wording separately.
+
+A passing replay confirms that the results follow from the supplied inputs, including any predicted failures. The editor models three synthetic lines with fixed identities. It cannot import a live cart, validate the original assumptions or infer a general rule for removing duplicates.
 
 ## Check an upgrade in your own project
 
@@ -98,7 +116,7 @@ The comparison appears only when the two methods disagree on a valid reading. It
 
 - Both fields accept unsigned decimal strings from `0` to `999999999999.999999` inclusive. Use 1–12 ASCII whole digits, then optionally a dot and 1–6 fractional digits. Only zero itself can start the whole part with a zero.
 - Examples of rejected input include blanks, `.5`, `1.`, `01`, `-0`, `+5`, `1,50`, `1e2`, `10%`, whitespace and values beyond either limit. Invalid fields pause the reading. Zero must be explicit.
-- Each currency has a separate draft. The two versions share its expectation and have independent raw inputs. Switching API selects a raw input. It never rescales a typed value. Closing either panel preserves both drafts and their input origins. **Reset** clears all edits. Drafts live in memory until you reset or reload the page.
+- Each currency has a separate draft. The two versions share its expectation and have independent raw inputs. Switching API selects a raw input. It never rescales a typed value. Closing either panel preserves both drafts and their input origins. **Reset** clears the money and migration edits. Drafts live in memory until you reset or reload the page.
 
 ### Compare a migration
 
@@ -194,7 +212,7 @@ Select **Download regression report** below the receipt to save the current synt
 - [Migration tests](src/migration.test.ts) check both error directions, exact exports, large products and invalid inputs. [Comparison controls](src/MigrationComparison.test.tsx) cover the displayed rows, keyboard access, shared edits, per-currency drafts, report recovery and cases where zero or all four readings match.
 - [Explanation tests](src/migrationAdvice.test.ts) check all 12 patterns in USD and JPY, their four verdicts, the exported advice and its independence from row order. They also check a zero expectation with no matches. [Origin tests](src/inputOrigins.test.tsx) verify per-field sources across retyping, presets, currency changes and Reset.
 - [Allocation tests](src/allocations.test.ts) assert the lists, identities and sums in both versions. [Rendering tests](src/page.test.tsx) use React’s server renderer in Node to check the initial receipt and decode both JSON download links.
-- [Generator tests](src/allocationCheck.test.ts) check cancellation, signed differences, input limits and line identity. [Interface tests](src/AllocationLab.test.tsx) compare the actual downloads with the saved pair, exercise the keyboard and check invalid data and recovery.
+- [Generator tests](src/allocationCheck.test.ts) check cancellation, signed differences, input limits and line identity. [Edit tests](src/allocationEdits.test.ts) cover component swaps, misplaced offers, zero versus absence, repairs, generated explanations and the sum of nine maximum amounts. [Interface tests](src/AllocationLab.test.tsx) compare the actual downloads with the saved pair, exercise the keyboard and check invalid data and recovery.
 - The [offline build test](src/build.test.ts) builds the single HTML file in memory and checks its first 1,024 bytes for the UTF-8 declaration. It also checks the inline application and the six bundled license notices. No previous build is required.
 
 ### Synthetic allocations
