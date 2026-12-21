@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight } from 'lucide-react'
 import { AllocationExamples } from './AllocationExamples'
+import { AllocationLab } from './AllocationLab'
 import { MoneyDemo } from './MoneyDemo'
 import flask from './flask.svg'
 import artwork from './discount.svg'
@@ -35,6 +36,7 @@ function App() {
         </div>
         <MoneyDemo />
         <AllocationExamples />
+        <AllocationLab />
         <footer className="notes">
           <section>
             <h2>When the change applies</h2>
