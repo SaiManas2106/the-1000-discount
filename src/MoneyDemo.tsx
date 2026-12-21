@@ -149,11 +149,20 @@ function Readout({ ref, result, version }: ReadoutProps) {
   const amount = result.ok ? formatMoney(result.interpreted, result.currency) : ''
   const match = result.ok && result.match
   const status = !result.ok ? 'Check input' : match ? 'Match' : 'Mismatch'
+  const gap = result.ok && !result.match ? formatMoney(result.difference, result.currency) : ''
+  // Changing several receipt nodes can announce only the last label in a screen reader.
+  const summary = result.ok
+    ? `${status}. Interpreted amount ${amount}.` + (gap ? ` Absolute difference ${gap}.` : '')
+    : 'Reading paused. ' + [
+      result.errors.raw && `Raw amount. ${result.errors.raw}`,
+      result.errors.expected && `Expected amount. ${result.errors.expected}`,
+    ].filter(Boolean).join(' ')
   return (
     <div className="readout-area">
-      <div className="receipt" role="status" aria-atomic="true">
+      <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{summary}</p>
+      <div className="receipt" role="region" aria-labelledby="readout-title">
         <div className="panel-title">
-          <h2><Terminal aria-hidden /> Function readout</h2>
+          <h2 id="readout-title"><Terminal aria-hidden /> Function readout</h2>
           <span className={match ? 'badge match' : 'badge mismatch'}>
             {match ? <Check aria-hidden /> : <CircleAlert aria-hidden />} {status}
           </span>
@@ -168,10 +177,10 @@ function Readout({ ref, result, version }: ReadoutProps) {
               </dt>
               <dd className={match ? '' : 'wrong'} data-long={amount.length > 12}>{amount}</dd>
             </div>
-            {!match && (
+            {gap && (
               <div className="difference">
                 <dt>Absolute difference</dt>
-                <dd>{formatMoney(result.difference, result.currency)}</dd>
+                <dd>{gap}</dd>
               </div>
             )}
           </dl>

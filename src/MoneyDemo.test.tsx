@@ -29,13 +29,35 @@ function expectComparison(number: string, exact: string, roundedValue: string) {
 }
 
 function expectReading(status: 'Match' | 'Mismatch' | 'Check input', ...amounts: string[]) {
-  const receipt = within(screen.getByRole('status'))
+  const receipt = within(screen.getByRole('region', { name: 'Function readout' }))
   expect(receipt.queryAllByRole('definition').map(item => item.textContent)).toEqual(amounts)
   expect(receipt.queryByText('Absolute difference') !== null).toBe(status === 'Mismatch')
   expect(receipt.queryByText(status, { selector: '.badge' })).not.toBeNull()
 }
 
 describe('walkthrough controls', () => {
+  it('updates one polite status with an exact result, gap or input error', () => {
+    render(<MoneyDemo />)
+    const status = screen.getByRole('status')
+    expect(status.getAttribute('aria-live')).toBe('polite')
+    expect(status.getAttribute('aria-atomic')).toBe('true')
+    expect(status.textContent).toBe('Match. Interpreted amount $10.00.')
+    fireEvent.click(radio('2027-04'))
+    expect(status.childNodes).toHaveLength(1)
+    expect(status.textContent).toBe('Mismatch. Interpreted amount $1,000.00. Absolute difference $990.00.')
+    fireEvent.click(workaround())
+    expect(status.textContent).toBe('Match. Interpreted amount $10.00.')
+    fireEvent.click(button('Custom amounts'))
+    edit('Raw', '10.000001')
+    expect(status.textContent).toBe('Mismatch. Interpreted amount $10.000001. Absolute difference $0.000001.')
+    edit('Raw', '')
+    expect(status.textContent).toBe('Reading paused. Raw amount. Enter an amount.')
+    edit('Expected', '')
+    expect(status.textContent).toBe('Reading paused. Raw amount. Enter an amount. Expected amount. Enter an amount.')
+    fireEvent.click(radio('JPY'))
+    expect(status.textContent).toBe('Match. Interpreted amount ¥1,000.')
+  })
+
   it('reveals the stale correction, fixes it and switches back independently', async () => {
     const user = userEvent.setup()
     render(<MoneyDemo />)
