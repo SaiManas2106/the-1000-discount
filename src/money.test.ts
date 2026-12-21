@@ -101,6 +101,15 @@ describe('custom amounts use millionths of a currency unit', () => {
 })
 
 describe('invalid inputs never produce a reading', () => {
+  it('requires an explicit boolean even when called from untyped JavaScript', () => {
+    const invalidFlags: unknown[] = ['false', 'true', '', 0, 1, null, undefined, [], {}, Object(false)]
+    for (const flag of invalidFlags) {
+      // @ts-expect-error Simulate a caller bypassing the boolean parameter type.
+      const result = interpret(fixed('10.0'), '10.00', flag)
+      expect(result).toEqual({ ok: false, errors: { workaround: expect.stringMatching(/boolean/) } })
+    }
+  })
+
   it.each(['__typename', 'currencyCode', 'amount'])('rejects an inherited %s even for zero', field => {
     const value = Object.assign(Object.create(fixed('0')), fixed('0'))
     delete value[field]

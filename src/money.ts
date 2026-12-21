@@ -52,7 +52,7 @@ export function formatDecimal(units: bigint, currency: Currency): string {
 }
 
 export type Reading =
-  | { ok: false; errors: { raw?: string; expected?: string } }
+  | { ok: false; errors: { raw?: string; expected?: string; workaround?: string } }
   | {
       ok: true
       currency: Currency
@@ -78,6 +78,10 @@ function isFixed(value: unknown): value is { currencyCode: Currency; amount: unk
 
 // Version selects the fixture upstream. Only the workaround changes a captured value.
 export function interpret(value: unknown, expected: unknown, workaround: boolean): Reading {
+  // JavaScript treats the string "false" as truthy. Never infer a multiplier from it.
+  if (typeof workaround !== 'boolean') {
+    return { ok: false, errors: { workaround: 'Use a boolean for the ×100 workaround.' } }
+  }
   if (!isFixed(value)) {
     return { ok: false, errors: { raw: 'Expected fixed MoneyV2 in USD or JPY.' } }
   }
