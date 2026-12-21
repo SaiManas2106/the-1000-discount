@@ -21,6 +21,8 @@ npm test
 
 **Test command** — `npm test` runs the full Vitest suite in Node, including an isolated run of the standalone example. It needs no browser, store, Shopify CLI or network connection after installation.
 
+The [Windows and Linux workflow](https://github.com/SaiManas2106/the-1000-discount/actions/workflows/verify.yml) runs the same commands and `npm run build` on clean checkouts. For a check outside the browser, see [what Shopify’s local WebAssembly runner returned](verification/shopify/README.md).
+
 Run `npm run dev` and open the local URL Vite prints. Stop the server with Ctrl+C. If PowerShell blocks the npm script, use `npm.cmd ci`, `npm.cmd test` and `npm.cmd run dev`, or use Command Prompt.
 
 ## 20-second demo
@@ -32,7 +34,7 @@ Run `npm run dev` and open the local URL Vite prints. Stop the server with Ctrl+
 | 10–15 s | Turn off **Old ×100 workaround**. The same raw input now reads $10.00. |
 | 15–20 s | Choose **JPY**, then switch back to **2027-01**. Raw `1000` becomes `10.0` even though yen have no cents. |
 
-Tab between controls, use the arrow keys in a radio group and press Space to toggle the workaround. **Reset** restores all defaults and clears edits.
+Tab between controls, use the arrow keys in a radio group and press Space to toggle the workaround. **Reset** restores all defaults and clears edits. In forced colors an underline marks the active choice. The receipt and downloads update immediately. A separate screen reader summary waits 250 ms for typing to settle.
 
 **See both mistakes together.** Select **Reset**, expand **Migration comparison** below the receipt and choose **Download migration report**. The four rows show the two correct $10 readings alongside the $990.00 overstatement and $9.90 understatement. Every mismatch on the receipt shows the absolute difference, even with both editors closed.
 
@@ -144,6 +146,12 @@ To try a different synthetic case, save a new USD or JPY migration report alongs
 
 **Does the corrected reader get the right answer?** A [separate test in this repository](src/examples/verifyCart.test.ts) fixes the synthetic cart at USD 10.00 independently of the download. It reads the upgraded raw capture with the lab’s reader and checks both USD and 10,000,000 millionths. It rejects the stale ×100 result, USD 10.000001 and JPY 10. This is the check to adapt to your own reader alongside the replay.
 
+### What ran in WebAssembly
+
+The [local experiment](verification/shopify/README.md) compiled the same [money reader](src/money.ts) for USD and JPY with the workaround on and off. Shopify’s Function Runner reproduced 12 synthetic readings, including the $990.00 gap and a $0.000001 difference. It also rejected an empty discount list, a percentage and a wrong-currency amount without returning a reading.
+
+Shopify’s test helper checked the [query](verification/shopify/input.graphql), adapted inputs and expected outputs against its **2026-07 cart validation schema**. The API labels describe synthetic inputs from the change notice. No live Function, 2027-04 schema or Shopify CLI app command was tested. The [offline tests](src/runnerEvidence.test.ts) compare the reports and adapter with the recorded outputs. Regenerating the evidence is optional.
+
 ### Save and reproduce a reading
 
 Select **Download regression report** below the receipt to save the current synthetic case as JSON. This works with the walkthrough, presets and manual edits. Invalid input pauses the reading and disables the download. The file contains just the active case, with no other drafts or timestamps.
@@ -158,7 +166,8 @@ Select **Download regression report** below the receipt to save the current synt
 - The parser bounds input length before conversion. It scales the digits to integer millionths using `bigint`. Multiplication, comparison and display preserve all significant digits, including fractions of a yen or a cent. The input bound does not cap the computed product. These are lab limits, with no currency conversion or checkout rounding.
 - [Money tests](src/money.test.ts) specify all eight readings independently, including the stale multiplier. A 104-case sweep uses powers of ten to check all supported digit widths and the first rejected widths. Tests also cover explicit zero, sub-cent differences, adjacent values beyond safe integer precision, inherited fields, malformed inputs in both fields and a 100,000-character string.
 - [Independent numerical tests](src/numerical.test.ts) shift decimal digits and group them manually to predict results without calling the production parser, multiplier or formatter for expected values. The deterministic sweep covers 512 raw strings × two currencies × two switch states × two expectations, or 4,096 valid readings. A further 2,048 checks insert forbidden characters in either field. These are cases inside five Vitest tests, with no external service, random seed or extra command.
-- [Interaction tests](src/MoneyDemo.test.tsx) use Testing Library and jsdom in Node to operate the React controls. They check the walkthrough, Reset, presets, separate drafts, pasted line breaks, allocation amounts and sums by API row, and a fractional JPY export replayed after Reset. Real browser layout and file downloads are checked separately.
+- [Drafts](src/drafts.ts) keep each currency's values and input origins together. [Draft tests](src/drafts.test.ts) cover clearing a field, retyping unchanged digits and editing a preset without changing the prior snapshot.
+- [Interaction tests](src/MoneyDemo.test.tsx) use Testing Library and jsdom in Node to operate the React controls. They check the walkthrough, Reset, presets, separate drafts, status updates during rapid edits, pasted line breaks, allocation sums by API row and a fractional JPY export replayed after Reset. Real browser layout and file downloads are checked separately.
 - [Migration tests](src/migration.test.ts) check both error directions, exact exports, large products and invalid inputs. [Comparison controls](src/MigrationComparison.test.tsx) cover the displayed rows, keyboard access, shared edits, per-currency drafts, report recovery and cases where zero or all four readings match.
 - [Explanation tests](src/migrationAdvice.test.ts) check all 12 patterns in USD and JPY, their four verdicts, the exported advice and its independence from row order. They also check a zero expectation with no matches. [Origin tests](src/inputOrigins.test.tsx) verify per-field sources across retyping, presets, currency changes and Reset.
 - [Allocation tests](src/allocations.test.ts) assert the lists, identities and sums in both versions. [Rendering tests](src/page.test.tsx) use React’s server renderer in Node to check the initial receipt and decode both JSON download links.
@@ -175,7 +184,7 @@ The page displays and downloads two small, simplified examples of `CartLine.disc
 
 [The summation](src/allocations.ts) adds each listed allocation once. The repeated ID illustrates one case. There is no general deduplication rule.
 
-[Shopify CLI already supports running and testing Functions](https://shopify.dev/docs/apps/build/functions/test-debug-functions). This lab contributes reusable cases and expected results. Its JSON describes the lab’s own data shape. The examples have **not** been validated against Shopify CLI, a live store or a specific GraphQL query. Adapt them to your Function’s input query and verify your actual upgrade separately.
+[Shopify CLI already supports running and testing Functions](https://shopify.dev/docs/apps/build/functions/test-debug-functions). This lab contributes reusable cases and expected results. Its JSON uses the lab’s own data shape. The local WebAssembly experiment covers adapted fixed-amount inputs only. The two allocation examples have **not** been validated against Shopify CLI, a live store or a specific GraphQL query. Adapt them to your Function’s input query and verify your actual upgrade separately.
 
 ## Static build and deployment
 
