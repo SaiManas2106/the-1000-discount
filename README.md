@@ -10,6 +10,8 @@ This offline lab checks two independently supplied API inputs against one expect
 
 **[Open the live lab](https://the-1000-discount.samq2106.chatgpt.site/)** · [Download the offline ZIP](https://github.com/SaiManas2106/the-1000-discount/releases/latest/download/the-1000-discount-build.zip) and extract it, then open `index.html`.
 
+**[When correct totals lie](https://the-1000-discount.samq2106.chatgpt.site/#when-correct-totals-lie)** · Both versions report $10.00. The old input puts $5 on the wrong line. [Generate a case and test it by line](#when-correct-totals-lie).
+
 ## Run from a clean checkout
 
 Use a current Node.js 24 LTS release (24.15.0 or later in the 24 series) with its bundled npm. Open the repository folder in Windows Command Prompt, PowerShell or a terminal. Install the locked dependencies once, then run the entire suite.
@@ -19,7 +21,7 @@ npm ci
 npm test
 ```
 
-**Test command** — `npm test` runs the full Vitest suite in Node, including an isolated run of the standalone example. It needs no browser, store, Shopify CLI or network connection after installation.
+**Test command** — `npm test` runs the full Vitest suite in Node, including the allocation replay and an isolated run of the migration example. It needs no browser, store, Shopify CLI or network connection after installation.
 
 The [Windows and Linux workflow](https://github.com/SaiManas2106/the-1000-discount/actions/workflows/verify.yml) runs the same commands and `npm run build` on clean checkouts. For a check outside the browser, see [what Shopify’s local WebAssembly runner returned](verification/shopify/README.md).
 
@@ -34,11 +36,30 @@ Run `npm run dev` and open the local URL Vite prints. Stop the server with Ctrl+
 | 10–15 s | Turn off **Old ×100 workaround**. The same raw input now reads $10.00. |
 | 15–20 s | Choose **JPY**, then switch back to **2027-01**. Raw `1000` becomes `10.0` even though yen have no cents. |
 
-Tab between controls, use the arrow keys in a radio group and press Space to toggle the workaround. **Reset** restores all defaults and clears edits. In forced colors an underline marks the active choice. The receipt and downloads update immediately. A separate screen reader summary waits 250 ms for typing to settle.
+Tab between controls, use the arrow keys in a radio group and press Space to toggle the workaround. **Reset** restores the money walkthrough and clears its edits. **Reset cart** acts only on the separate allocation experiment. In forced colors an underline marks the active choice. The receipt and downloads update immediately. A separate screen reader summary waits 250 ms for typing to settle.
 
 **See both mistakes together.** Select **Reset**, expand **Migration comparison** below the receipt and choose **Download migration report**. The four rows show the two correct $10 readings alongside the $990.00 overstatement and $9.90 understatement. Every mismatch on the receipt shows the absolute difference, even with both editors closed.
 
 **Try a less obvious failure.** Select **Hidden precision gap** in that same panel. The final row misses by $0.000001. Change only the 2027-04 input from `12.000001` to `12.00` and the row matches. Export again to see which input you changed.
+
+## When correct totals lie
+
+A passing total can hide two wrong lines. Try the [interactive generator](https://the-1000-discount.samq2106.chatgpt.site/#when-correct-totals-lie) below the allocation examples. This separate synthetic USD cart uses a **$5 split** so the two errors cancel exactly. The original $6 split example stays independent.
+
+| Line | Expected | 2027-01 | Visible minus expected | 2027-04 |
+| --- | --- | --- | --- | --- |
+| Bundle ($3 + $2) | $5.00 | $0.00 | −$5.00 | $5.00 |
+| Split A | $5.00 | $5.00 | $0.00 | $5.00 |
+| Split B | $0.00 | $5.00 | +$5.00 | $0.00 |
+| **Total** | **$10.00** | **$10.00** | **$0.00** | **$10.00** |
+
+1. Select **Generate hidden failure**. Enter any two component amounts. The [generator](src/allocationCheck.ts) sets the split amount to their sum. The old input exposes the split twice and hides the bundle. The expected cart counts the bundle once and the split once. The totals agree, even though the old bundle and split B both fail.
+2. Select **Break cancellation by $0.000001**. The split stays fixed while component B increases by one millionth. With the defaults, the old total stays **$10.00** and the expected and corrected totals become **$10.000001**. Switch back to restore the tie. Neither button changes the original fields.
+3. Save **Download cart** and **Download Vitest example** together in a Vitest project, keeping [`synthetic-allocation-check.json`](src/examples/synthetic-allocation-check.json) and [`checkAllocations.test.ts`](src/examples/checkAllocations.test.ts) as their filenames. Run `npx vitest run checkAllocations.test.ts` with Vitest installed. In this repository, `npm test` already includes the default pair.
+
+Each component uses the same unsigned decimal format as the money inputs. Their sum must be between `0.000001` and `999999999999.999999` inclusive. A zero sum cannot hide an error. If B is already at the maximum, the extra millionth goes to A. The report preserves both original strings, identifies the increased component and records signed differences at full precision.
+
+The standalone test derives the targets from the inputs, then checks the exact allocation IDs, amounts, line differences, totals and verdicts. It accepts reordering and rejects duplicate or missing lines. A passing test reproduces the predicted failure in the old input. It cannot certify a live cart or infer a general rule for removing duplicates.
 
 ## Check an upgrade in your own project
 
@@ -173,6 +194,7 @@ Select **Download regression report** below the receipt to save the current synt
 - [Migration tests](src/migration.test.ts) check both error directions, exact exports, large products and invalid inputs. [Comparison controls](src/MigrationComparison.test.tsx) cover the displayed rows, keyboard access, shared edits, per-currency drafts, report recovery and cases where zero or all four readings match.
 - [Explanation tests](src/migrationAdvice.test.ts) check all 12 patterns in USD and JPY, their four verdicts, the exported advice and its independence from row order. They also check a zero expectation with no matches. [Origin tests](src/inputOrigins.test.tsx) verify per-field sources across retyping, presets, currency changes and Reset.
 - [Allocation tests](src/allocations.test.ts) assert the lists, identities and sums in both versions. [Rendering tests](src/page.test.tsx) use React’s server renderer in Node to check the initial receipt and decode both JSON download links.
+- [Generator tests](src/allocationCheck.test.ts) check cancellation, signed differences, input limits and line identity. [Interface tests](src/AllocationLab.test.tsx) compare the actual downloads with the saved pair, exercise the keyboard and check invalid data and recovery.
 - The [offline build test](src/build.test.ts) builds the single HTML file in memory and checks its first 1,024 bytes for the UTF-8 declaration. It also checks the inline application and the six bundled license notices. No previous build is required.
 
 ### Synthetic allocations
@@ -186,7 +208,7 @@ The page displays and downloads two small, simplified examples of `CartLine.disc
 
 [The summation](src/allocations.ts) adds each listed allocation once. The repeated ID illustrates one case. There is no general deduplication rule.
 
-[Shopify CLI already supports running and testing Functions](https://shopify.dev/docs/apps/build/functions/test-debug-functions). This lab contributes reusable cases and expected results. Its JSON uses the lab’s own data shape. The local WebAssembly experiment covers adapted fixed-amount inputs only. The two allocation examples have **not** been validated against Shopify CLI, a live store or a specific GraphQL query. Adapt them to your Function’s input query and verify your actual upgrade separately.
+[Shopify CLI already supports running and testing Functions](https://shopify.dev/docs/apps/build/functions/test-debug-functions). This lab contributes reusable cases and expected results. Its JSON uses the lab’s own data shape. The local WebAssembly experiment covers adapted fixed-amount inputs only. The allocation examples and generated carts have **not** been validated against Shopify CLI, a live store or a specific GraphQL query. Adapt them to your Function’s input query and verify your actual upgrade separately.
 
 ## Static build and deployment
 
