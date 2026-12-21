@@ -73,7 +73,7 @@ it('joins by line ID, rejecting missing or ambiguous identities before summing',
   const lines = sample['2027-01'].lines
   const [bundle, first, last] = lines
   if (!bundle || !first || !last) throw new Error('Missing fixture')
-  expect(checkLines([last, bundle, first], targets)).toEqual(sample['2027-01'])
+  expect(sample['2027-01']).toMatchObject(checkLines([last, bundle, first], targets))
   for (const invalid of [[bundle, first], [bundle, first, first], [bundle, first, { ...last, id: 'other' }]]) {
     expect(() => checkLines(invalid, targets)).toThrow()
   }

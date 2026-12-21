@@ -3,6 +3,12 @@ import report from './synthetic-allocation-check.json'
 
 // Keep this test and its JSON together. All amounts are synthetic internal readings.
 const limit = 999_999_999_999_999_999n
+const lineIds = ['bundle', 'split-a', 'split-b'] as const
+const allocationIds = ['component-a', 'component-b', 'offer'] as const
+type LineId = typeof lineIds[number]
+type Slots = Partial<Record<typeof allocationIds[number], bigint>>
+type Cart = Record<LineId, Slots>
+type Edit = { lineId: string; allocationId: string; amount: string | null }
 
 function millionths(value: unknown) {
   if (typeof value !== 'string') throw new TypeError('Expected a decimal string')
@@ -26,7 +32,7 @@ function byId<T extends { id: string }>(rows: T[], required: readonly string[]) 
 
 type Allocation = { id: string; amount: string }
 
-function readLine(entries: Allocation[], required: Record<string, bigint>) {
+function readLine(entries: Allocation[], required: Slots) {
   // The repeated offer belongs to different old splits. IDs are local to each line.
   const allocations = byId(entries, Object.keys(required))
   let visible = 0n
@@ -38,9 +44,45 @@ function readLine(entries: Allocation[], required: Record<string, bigint>) {
   return visible
 }
 
-it('checks each line against the cart even when a total-only test would pass', () => {
+// A null removes the allocation. An explicit zero keeps its identity.
+function applyEdits(original: Cart, edits: Edit[]) {
+  if (!Array.isArray(edits)) throw new TypeError('Expected an edit list')
+  const cart = structuredClone(original)
+  const seen = new Set<string>()
+  for (const edit of edits) {
+    const line = lineIds.find(id => id === edit.lineId)
+    const allocation = allocationIds.find(id => id === edit.allocationId)
+    if (!line || !allocation) throw new RangeError('Unknown line or allocation')
+    const slot = line + '/' + allocation
+    if (seen.has(slot)) throw new RangeError('Duplicate edit on ' + slot)
+    seen.add(slot)
+    if (edit.amount === null) delete cart[line][allocation]
+    else cart[line][allocation] = millionths(edit.amount)
+  }
+  return cart
+}
+
+function findIssues(expected: Cart, actual: Cart) {
+  const issues = []
+  for (const lineId of lineIds) {
+    for (const allocationId of allocationIds) {
+      const want = expected[lineId][allocationId]
+      const got = actual[lineId][allocationId]
+      if (want === got) continue
+      issues.push({
+        lineId, allocationId,
+        kind: got === undefined ? 'missing' : want === undefined ? 'unexpected' : 'amount',
+        expected: want === undefined ? null : usd(want),
+        actual: got === undefined ? null : usd(got),
+      })
+    }
+  }
+  return issues
+}
+
+it('checks every allocation even when totals and line amounts match', () => {
   expect(report).toMatchObject({
-    schemaVersion: 1, synthetic: true, example: 'allocation-cancellation', currency: 'USD',
+    schemaVersion: 2, synthetic: true, example: 'allocation-cancellation', currency: 'USD',
   })
 
   // Derive the target from the two original inputs before inspecting either API result.
@@ -61,20 +103,30 @@ it('checks each line against the cart even when a total-only test would pass', (
   expect(report.expectedByLine).toEqual({ bundle: usd(a + b), 'split-a': usd(split), 'split-b': '0.00' })
   expect(report.expectedTotal).toBe(usd(expectedTotal))
 
-  const ids = ['bundle', 'split-a', 'split-b'] as const
+  const expected: Cart = {
+    bundle: { 'component-a': a, 'component-b': b },
+    'split-a': { offer: split },
+    'split-b': {},
+  }
+  expect(Object.keys(report.expectedAllocations).sort()).toEqual([...lineIds].sort())
+  for (const id of lineIds) expect(readLine(report.expectedAllocations[id], expected[id])).toBe(target[id])
+
+  // The old input hides the bundle and exposes the same offer on both splits.
+  const legacy: Cart = { bundle: {}, 'split-a': { offer: split }, 'split-b': { offer: split } }
   for (const api of ['2027-01', '2027-04'] as const) {
     const snapshot = report[api]
-    const lines = byId(snapshot.lines, ids)
-    const old = api === '2027-01'
-    const required: Record<typeof ids[number], Record<string, bigint>> = {
-      bundle: old ? {} : { 'component-a': a, 'component-b': b },
-      'split-a': { offer: split },
-      'split-b': old ? { offer: split } : {},
-    }
+    const lines = byId(snapshot.lines, lineIds)
+    const required = applyEdits(api === '2027-01' ? legacy : expected, snapshot.edits)
+    const issues = findIssues(expected, required)
+    expect(Array.isArray(snapshot.issues)).toBe(true)
+    expect(snapshot.issues).toHaveLength(issues.length)
+    for (const issue of issues) expect(snapshot.issues).toContainEqual(issue)
+    expect(snapshot.allocationsMatch).toBe(issues.length === 0)
+    expect(snapshot.explanation).toEqual(expect.stringMatching(/\S/))
 
     let total = 0n
     let linesMatch = true
-    for (const id of ids) {
+    for (const id of lineIds) {
       const line = lines.get(id)!
       const amount = readLine(line.discountAllocations, required[id])
       const delta = amount - target[id]
@@ -107,6 +159,19 @@ it('keeps equal components distinct and detects a swap even if the sum stays the
   expect(() => readLine([left, left], equal)).toThrow(chai.AssertionError)
   const distinct = { ...equal, 'component-a': 3_000_000n }
   expect(() => readLine([left, { ...right, amount: '3.00' }], distinct)).toThrow(chai.AssertionError)
+})
+
+it('distinguishes removing an allocation from adding a zero in a different slot', () => {
+  const cart: Cart = { bundle: { 'component-a': 0n }, 'split-a': {}, 'split-b': {} }
+  const remove = { lineId: 'bundle', allocationId: 'component-a', amount: null }
+  const insert = { lineId: 'bundle', allocationId: 'component-b', amount: '0.000000' }
+  expect(findIssues(cart, applyEdits(cart, [insert, remove]))).toEqual([
+    { lineId: 'bundle', allocationId: 'component-a', kind: 'missing', expected: '0.00', actual: null },
+    { lineId: 'bundle', allocationId: 'component-b', kind: 'unexpected', expected: null, actual: '0.00' },
+  ])
+  expect(() => applyEdits(cart, [remove, { ...remove, amount: '1' }])).toThrow(RangeError)
+  expect(() => applyEdits(cart, [{ ...insert, lineId: 'other' }])).toThrow(RangeError)
+  expect(() => applyEdits(cart, [{ ...insert, allocationId: 'other' }])).toThrow(RangeError)
 })
 
 it('rejects malformed, negative and non-string money', () => {

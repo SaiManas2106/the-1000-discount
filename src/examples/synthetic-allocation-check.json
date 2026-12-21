@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "synthetic": true,
   "example": "allocation-cancellation",
   "currency": "USD",
@@ -9,6 +9,25 @@
     "componentB": "2.00",
     "splitAmount": "5.00",
     "increasedComponent": null
+  },
+  "expectedAllocations": {
+    "bundle": [
+      {
+        "id": "component-a",
+        "amount": "3.00"
+      },
+      {
+        "id": "component-b",
+        "amount": "2.00"
+      }
+    ],
+    "split-a": [
+      {
+        "id": "offer",
+        "amount": "5.00"
+      }
+    ],
+    "split-b": []
   },
   "expectedByLine": {
     "bundle": "5.00",
@@ -50,7 +69,33 @@
     "total": "10.00",
     "difference": "0.00",
     "totalMatches": true,
-    "linesMatch": false
+    "linesMatch": false,
+    "edits": [],
+    "allocationsMatch": false,
+    "issues": [
+      {
+        "lineId": "bundle",
+        "allocationId": "component-a",
+        "kind": "missing",
+        "expected": "3.00",
+        "actual": null
+      },
+      {
+        "lineId": "bundle",
+        "allocationId": "component-b",
+        "kind": "missing",
+        "expected": "2.00",
+        "actual": null
+      },
+      {
+        "lineId": "split-b",
+        "allocationId": "offer",
+        "kind": "unexpected",
+        "expected": null,
+        "actual": "5.00"
+      }
+    ],
+    "explanation": "Bundle is $5.00 short. Split B is $5.00 over. The line errors cancel, so a total-only test passes."
   },
   "2027-04": {
     "lines": [
@@ -90,6 +135,10 @@
     "total": "10.00",
     "difference": "0.00",
     "totalMatches": true,
-    "linesMatch": true
+    "linesMatch": true,
+    "edits": [],
+    "allocationsMatch": true,
+    "issues": [],
+    "explanation": "The total, all three lines and every allocation match."
   }
 }
