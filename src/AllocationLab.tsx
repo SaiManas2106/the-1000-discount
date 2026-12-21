@@ -100,7 +100,7 @@ export function AllocationLab() {
   }
 
   return (
-    <section className="allocation-lab" id={sectionId} aria-labelledby="allocation-lab-title">
+    <section className="allocation-lab" id={sectionId} tabIndex={-1} aria-labelledby="allocation-lab-title">
       <div className="allocation-heading">
         <h2 id="allocation-lab-title">When correct totals lie</h2>
         <button type="button" className="reset" onClick={reset}><RotateCcw size={16} aria-hidden />Reset cart</button>

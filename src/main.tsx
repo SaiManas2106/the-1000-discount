@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowDown, ArrowUpRight } from 'lucide-react'
 import { AllocationExamples } from './AllocationExamples'
 import { AllocationLab } from './AllocationLab'
 import { MoneyDemo } from './MoneyDemo'
@@ -31,6 +31,9 @@ function App() {
             <h1>The <span>$1,000</span> Discount</h1>
             <p className="intro-summary">After an API upgrade, a Shopify Function can read a $10 discount as $1,000.</p>
             <p className="walkthrough">Switch to <strong>2027-04</strong>, then turn off <strong>×100</strong>.</p>
+            <a className="lab-jump" href="#when-correct-totals-lie">
+              When correct totals lie <ArrowDown size={16} aria-hidden />
+            </a>
           </div>
           <img className="art" src={artwork} alt="" />
         </div>

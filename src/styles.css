@@ -90,6 +90,16 @@ h1 span::after {
 .intro-summary { color: #343943; font-weight: 500; }
 .walkthrough { margin-top: 3px; color: var(--muted); }
 .walkthrough strong { color: #343943; font-weight: 650; }
+.lab-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  margin-top: 5px;
+  color: var(--blue);
+  font-size: 0.94rem;
+  font-weight: 680;
+}
 .art { width: 33%; position: absolute; right: 1%; pointer-events: none; }
 
 /* Inputs */
