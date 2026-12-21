@@ -366,3 +366,23 @@ dl .total { border-top: 2px dashed #dfe1e6; margin-top: 23px; padding-top: 22px;
 @media (prefers-reduced-motion: reduce) {
   .workaround i::before { transition: none; }
 }
+
+/* Preserve the selected option and switch position in the user's high-contrast palette. */
+@media (forced-colors: active) {
+  .choices :checked + span, .presets [aria-current=true] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .choices :focus-visible + span, .presets button:focus-visible { outline-color: CanvasText; }
+  .workaround i {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .workaround[aria-checked=true] i { background: Highlight; }
+  .workaround i::before { background: ButtonFace; }
+  .workaround[aria-checked=true] i::before { background: HighlightText; }
+}
