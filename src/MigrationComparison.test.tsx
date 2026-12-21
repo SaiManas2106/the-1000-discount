@@ -33,7 +33,7 @@ function download() {
 it('opens by keyboard without changing the walkthrough and shows all four named outcomes', async () => {
   const user = userEvent.setup()
   render(<MoneyDemo />)
-  const receipt = screen.getByRole('status').textContent
+  const receipt = screen.getByRole('region', { name: 'Function readout' }).textContent
   expect(toggle().getAttribute('aria-expanded')).toBe('false')
   expect(screen.queryByRole('table')).toBeNull()
   toggle().focus()
@@ -41,7 +41,7 @@ it('opens by keyboard without changing the walkthrough and shows all four named 
   expect(toggle().getAttribute('aria-expanded')).toBe('true')
   await user.tab()
   expect(document.activeElement).toBe(panel().getByRole('combobox', { name: 'Currency' }))
-  expect(screen.getByRole('status').textContent).toBe(receipt)
+  expect(screen.getByRole('region', { name: 'Function readout' }).textContent).toBe(receipt)
   const table = panel().getByRole('table', { name: 'Synthetic migration scenarios in USD' })
   const rows = within(table).getAllByRole('row').slice(1)
   expect(rows.map(row => Array.from(row.children, cell => cell.textContent))).toEqual([
@@ -144,7 +144,7 @@ it('keeps the active single reading usable if only the other API is invalid', ()
   expect(screen.queryByRole('link', { name: /Download regression report/ })).not.toBeNull()
   fireEvent.click(screen.getByRole('radio', { name: '2027-04' }))
   expect(screen.queryByRole('link')).toBeNull()
-  expect(screen.getByRole('status').textContent).toContain('Reading paused')
+  expect(screen.getByRole('region', { name: 'Function readout' }).textContent).toContain('Reading paused')
   change('2027-04 raw input', '0.1')
   expect(panel().queryByText(/Both APIs match only with ×100 on/)).not.toBeNull()
   const corrected = download()

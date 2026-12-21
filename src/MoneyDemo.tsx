@@ -6,6 +6,7 @@ import { AmountField } from './AmountField'
 import { createDrafts, editDraft } from './drafts'
 import { MigrationComparison } from './MigrationComparison'
 import { PrecisionComparison } from './PrecisionComparison'
+import { ReadingStatus } from './ReadingStatus'
 import { ReportDownload } from './ReportDownload'
 import type { Amounts, InputOrigin } from './migration'
 import { customPresets } from './examples/custom'
@@ -150,7 +151,6 @@ function Readout({ ref, result, version }: ReadoutProps) {
   const match = result.ok && result.match
   const status = !result.ok ? 'Check input' : match ? 'Match' : 'Mismatch'
   const gap = result.ok && !result.match ? formatMoney(result.difference, result.currency) : ''
-  // Changing several receipt nodes can announce only the last label in a screen reader.
   const summary = result.ok
     ? `${status}. Interpreted amount ${amount}.` + (gap ? ` Absolute difference ${gap}.` : '')
     : 'Reading paused. ' + [
@@ -159,7 +159,7 @@ function Readout({ ref, result, version }: ReadoutProps) {
     ].filter(Boolean).join(' ')
   return (
     <div className="readout-area">
-      <p className="visually-hidden" role="status" aria-live="polite" aria-atomic="true">{summary}</p>
+      <ReadingStatus summary={summary} />
       <div className="receipt" role="region" aria-labelledby="readout-title">
         <div className="panel-title">
           <h2 id="readout-title"><Terminal aria-hidden /> Function readout</h2>

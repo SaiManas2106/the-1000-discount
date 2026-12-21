@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AllocationExamples } from './AllocationExamples'
 import { MoneyDemo } from './MoneyDemo'
 
@@ -36,25 +36,41 @@ function expectReading(status: 'Match' | 'Mismatch' | 'Check input', ...amounts:
 }
 
 describe('walkthrough controls', () => {
-  it('updates one polite status with an exact result, gap or input error', () => {
+  it('announces only the settled reading while the receipt and downloads update immediately', ({ onTestFinished }) => {
+    vi.useFakeTimers()
+    onTestFinished(() => { vi.useRealTimers() })
+    const advance = (ms = 250) => act(() => { vi.advanceTimersByTime(ms) })
     render(<MoneyDemo />)
     const status = screen.getByRole('status')
     expect(status.getAttribute('aria-live')).toBe('polite')
     expect(status.getAttribute('aria-atomic')).toBe('true')
     expect(status.textContent).toBe('Match. Interpreted amount $10.00.')
     fireEvent.click(radio('2027-04'))
+    expectReading('Mismatch', '$10.00', '10.0 USD', '$1,000.00', '$990.00')
+    advance()
     expect(status.childNodes).toHaveLength(1)
     expect(status.textContent).toBe('Mismatch. Interpreted amount $1,000.00. Absolute difference $990.00.')
     fireEvent.click(workaround())
+    advance()
     expect(status.textContent).toBe('Match. Interpreted amount $10.00.')
     fireEvent.click(button('Custom amounts'))
+    edit('Raw', '10.5')
+    advance(150)
     edit('Raw', '10.000001')
+    advance(150)
+    expect(status.textContent).toBe('Match. Interpreted amount $10.00.')
+    advance(100)
     expect(status.textContent).toBe('Mismatch. Interpreted amount $10.000001. Absolute difference $0.000001.')
     edit('Raw', '')
+    expectReading('Check input')
+    expect(screen.queryByRole('link', { name: /Download regression report/ })).toBeNull()
+    advance()
     expect(status.textContent).toBe('Reading paused. Raw amount. Enter an amount.')
     edit('Expected', '')
+    advance()
     expect(status.textContent).toBe('Reading paused. Raw amount. Enter an amount. Expected amount. Enter an amount.')
     fireEvent.click(radio('JPY'))
+    advance()
     expect(status.textContent).toBe('Match. Interpreted amount ¥1,000.')
   })
 
